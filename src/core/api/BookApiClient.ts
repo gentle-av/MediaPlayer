@@ -30,6 +30,15 @@ export interface AuthorInfo {
   books: BookEntry[];
 }
 
+export interface BookmarkEntry {
+  id: number;
+  bookPath: string;
+  position: number;
+  text: string;
+  created?: string;
+  updated?: string;
+}
+
 export class BookApiClient extends BaseApiClient<unknown> {
 
   constructor() {
@@ -41,6 +50,25 @@ export class BookApiClient extends BaseApiClient<unknown> {
       method: 'GET'
     });
     return response.data;
+  }
+
+  public async getBookmarks(bookPath: string): Promise<{ success: boolean; bookmarks: BookmarkEntry[] }> {
+    const response = await this.request<{ success: boolean; bookmarks: BookmarkEntry[] }>(
+    `api/bookmarks?bookPath=${encodeURIComponent(bookPath)}`,
+    { method: 'GET' }
+    );
+    return response.data;
+  }
+
+  public async saveBookmark(payload: { bookPath: string; position: number; text: string }): Promise<void> {
+    await this.request('api/bookmarks', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  public async deleteBookmark(id: number): Promise<void> {
+    await this.request(`api/bookmarks?id=${id}`, { method: 'DELETE' });
   }
 
   public async listBooks(path: string = '/mnt/books'): Promise<BookLibrary> {

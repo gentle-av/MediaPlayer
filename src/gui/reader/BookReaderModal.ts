@@ -1,14 +1,17 @@
 import { BookItem } from '../../core/entities/book/BookItem.js';
 import { BookStore } from '../../core/store/BookStore.js';
 import { ToastService } from '../components/ToastService.js';
+import { BookApiClient } from '../../core/api/BookApiClient.js';
 
 export class BookReaderModal {
+
   private modalElement: HTMLElement | null = null;
   private contentContainer: HTMLElement | null = null;
   private currentBook: BookItem | null = null;
   private pages: HTMLElement[] = [];
   private currentPage = 0;
   private saveTimer: number | null = null;
+  private bookmarkBtn: HTMLButtonElement | null = null;
 
   constructor(private readonly bookStore: BookStore) {}
 
@@ -39,7 +42,6 @@ export class BookReaderModal {
       return;
     }
     this.pages = this.paginate(content);
-    
     const savedPosition = await this.bookStore.getProgress(book.path);
     if (savedPosition !== null && savedPosition < this.pages.length) {
       this.currentPage = savedPosition;
@@ -64,6 +66,7 @@ export class BookReaderModal {
     this.currentBook = null;
     this.pages = [];
     this.currentPage = 0;
+    this.bookmarkBtn = null;
   }
 
   private createHeader(book: BookItem): HTMLElement {
@@ -72,11 +75,40 @@ export class BookReaderModal {
     const title = document.createElement('div');
     title.className = 'book-reader-title';
     title.textContent = book.name;
+    const actionsContainer = document.createElement('div');
+    actionsContainer.className = 'book-reader-header-actions';
+    actionsContainer.style.display = 'flex';
+    actionsContainer.style.alignItems = 'center';
+    actionsContainer.style.gap = '12px';
+    this.bookmarkBtn = document.createElement('button');
+    this.bookmarkBtn.className = 'book-reader-bookmark-btn';
+    this.bookmarkBtn.title = 'Добавить закладку';
+    Object.assign(this.bookmarkBtn.style, {
+      background: 'none',
+      border: 'none',
+      color: 'var(--fg3)',
+      cursor: 'pointer',
+      fontSize: '1.1rem',
+      display: 'flex',
+      alignItems: 'center',
+      padding: '4px',
+      transition: 'color 0.2s'
+    });
+    this.bookmarkBtn.innerHTML = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+    </svg>
+    `;
+    this.bookmarkBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await this.toggleBookmark();
+    });
     const closeButton = document.createElement('button');
     closeButton.className = 'modal-close';
     closeButton.innerHTML = '×';
     closeButton.addEventListener('click', () => this.close());
-    header.append(title, closeButton);
+    actionsContainer.append(this.bookmarkBtn, closeButton);
+    header.append(title, actionsContainer);
     return header;
   }
 
@@ -119,7 +151,7 @@ export class BookReaderModal {
       return [this.createErrorPage('В книге нет текстового содержимого.')];
     }
     const pages: HTMLElement[] = [];
-    const chunkSize = 10; // Количество абзацев на страницу
+    const chunkSize = 10;
     for (let i = 0; i < paragraphs.length; i += chunkSize) {
       const pageEl = document.createElement('div');
       pageEl.className = 'book-reader-page';
@@ -147,6 +179,7 @@ export class BookReaderModal {
     if (pageInfo) {
       pageInfo.textContent = `${this.currentPage + 1} / ${this.pages.length}`;
     }
+    this.checkCurrentPageBookmark();
     this.scheduleProgressSave();
   }
 
@@ -167,12 +200,57 @@ export class BookReaderModal {
 
   private async saveProgressNow(): Promise<void> {
     if (!this.currentBook) return;
-    const success = await this.bookStore.saveProgress(
-      this.currentBook.path,
-      this.currentPage,
-    );
-    if (!success) {
-      ToastService.getInstance().show('Не удалось сохранить прогресс', 'error');
+    await this.bookStore.saveProgress(this.currentBook.path, this.currentPage);
+  }
+
+  private async checkCurrentPageBookmark(): Promise<void> {
+    if (!this.currentBook || !this.bookmarkBtn) return;
+    try {
+      const apiClient = (this.bookStore as any).bookApiClient as BookApiClient;
+      const response = await apiClient.getBookmarks(this.currentBook.path);
+      const bookmarks = response.bookmarks || [];
+      const hasBookmark = bookmarks.some((bm: any) => Math.floor(bm.position) === this.currentPage);
+      this.updateBookmarkIcon(hasBookmark);
+    } catch (err) {
+      console.warn('Failed to check bookmarks status', err);
     }
   }
+
+  private async toggleBookmark(): Promise<void> {
+    if (!this.currentBook || !this.bookmarkBtn) return;
+    try {
+      const apiClient = (this.bookStore as any).bookApiClient as BookApiClient;
+      const response = await apiClient.getBookmarks(this.currentBook.path);
+      const bookmarks = response.bookmarks || [];
+      const existing = bookmarks.find((bm: any) => Math.floor(bm.position) === this.currentPage);
+      if (existing) {
+        await apiClient.deleteBookmark(existing.id);
+        this.updateBookmarkIcon(false);
+        ToastService.getInstance().show('Закладка удалена', 'info');
+      } else {
+        await apiClient.saveBookmark({
+          bookPath: this.currentBook.path,
+          position: this.currentPage,
+          text: `Страница ${this.currentPage + 1}`
+        });
+        this.updateBookmarkIcon(true);
+        ToastService.getInstance().show('Закладка успешно сохранена', 'success');
+      }
+    } catch (err) {
+      console.error('Failed to toggle bookmark state', err);
+      ToastService.getInstance().show('Ошибка при изменении закладки', 'error');
+    }
+  }
+
+  private updateBookmarkIcon(isActive: boolean): void {
+    if (!this.bookmarkBtn) return;
+    if (isActive) {
+      this.bookmarkBtn.style.color = 'var(--yellow)';
+      this.bookmarkBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path> </svg>`;
+    } else {
+      this.bookmarkBtn.style.color = 'var(--fg3)';
+      this.bookmarkBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path> </svg>`;
+    }
+  }
+
 }

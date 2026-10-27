@@ -10,6 +10,19 @@ export class BookApiClient extends BaseApiClient {
         });
         return response.data;
     }
+    async getBookmarks(bookPath) {
+        const response = await this.request(`api/bookmarks?bookPath=${encodeURIComponent(bookPath)}`, { method: 'GET' });
+        return response.data;
+    }
+    async saveBookmark(payload) {
+        await this.request('api/bookmarks', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        });
+    }
+    async deleteBookmark(id) {
+        await this.request(`api/bookmarks?id=${id}`, { method: 'DELETE' });
+    }
     async listBooks(path = '/mnt/books') {
         try {
             const response = await this.request('api/books/list', {
