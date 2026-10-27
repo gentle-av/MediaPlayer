@@ -15,10 +15,13 @@ export class BookmarkManager {
       const response = await this.getApiClient().getBookmarks(bookPath);
       const bookmarks = response.bookmarks || [];
       if (bookmarks.length > 0) {
-        const lastBookmarkPage = Math.floor(bookmarks[0].position);
-        if (lastBookmarkPage > 0 && lastBookmarkPage < totalPages) {
-          console.log(`[BookmarkManager] Найден автопереход на страницу: ${lastBookmarkPage + 1}`);
-          return lastBookmarkPage;
+        const validBookmark = bookmarks.find((bm: any) => Math.floor(bm.position) > 0);
+        if (validBookmark) {
+          const targetPage = Math.floor(validBookmark.position);
+          if (targetPage < totalPages) {
+            console.log(`[BookmarkManager] Обнаружена закладка. Автопереход на страницу: ${targetPage + 1}`);
+            return targetPage;
+          }
         }
       }
     } catch (err) {

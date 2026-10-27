@@ -1,4 +1,4 @@
-import { ToastService } from '../components/ToastService.js';
+import { BookmarkManager } from './BookmarkManager.js';
 export class BookReaderModal {
     constructor(bookStore) {
         this.bookStore = bookStore;
@@ -9,6 +9,7 @@ export class BookReaderModal {
         this.currentPage = 0;
         this.saveTimer = null;
         this.bookmarkBtn = null;
+        this.bookmarkManager = new BookmarkManager(this.bookStore);
     }
     async open(book) {
         this.close();
@@ -38,9 +39,13 @@ export class BookReaderModal {
             return;
         }
         this.pages = this.paginate(content);
-        const savedPosition = await this.bookStore.getProgress(book.path);
-        if (savedPosition !== null && savedPosition < this.pages.length) {
-            this.currentPage = savedPosition;
+        const savedProgress = await this.bookStore.getProgress(book.path);
+        if (savedProgress !== null && savedProgress < this.pages.length) {
+            this.currentPage = savedProgress;
+        }
+        const autoPageTarget = await this.bookmarkManager.checkInitialAutoTransition(book.path, this.pages.length);
+        if (autoPageTarget !== null) {
+            this.currentPage = autoPageTarget;
         }
         this.renderPage();
     }
@@ -95,7 +100,10 @@ export class BookReaderModal {
     `;
         this.bookmarkBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
-            await this.toggleBookmark();
+            if (!this.currentBook)
+                return;
+            const isBookmarked = await this.bookmarkManager.toggleBookmark(this.currentBook.path, this.currentPage);
+            this.updateBookmarkIcon(isBookmarked);
         });
         const closeButton = document.createElement('button');
         closeButton.className = 'modal-close';
@@ -162,7 +170,7 @@ export class BookReaderModal {
         pageEl.textContent = message;
         return pageEl;
     }
-    renderPage() {
+    async renderPage() {
         if (!this.contentContainer)
             return;
         const pageElement = this.pages[this.currentPage];
@@ -175,7 +183,7 @@ export class BookReaderModal {
         if (pageInfo) {
             pageInfo.textContent = `${this.currentPage + 1} / ${this.pages.length}`;
         }
-        this.checkCurrentPageBookmark();
+        await this.checkCurrentPageBookmark();
         this.scheduleProgressSave();
     }
     goToPage(index) {
@@ -200,44 +208,8 @@ export class BookReaderModal {
     async checkCurrentPageBookmark() {
         if (!this.currentBook || !this.bookmarkBtn)
             return;
-        try {
-            const apiClient = this.bookStore.bookApiClient;
-            const response = await apiClient.getBookmarks(this.currentBook.path);
-            const bookmarks = response.bookmarks || [];
-            const hasBookmark = bookmarks.some((bm) => Math.floor(bm.position) === this.currentPage);
-            this.updateBookmarkIcon(hasBookmark);
-        }
-        catch (err) {
-            console.warn('Failed to check bookmarks status', err);
-        }
-    }
-    async toggleBookmark() {
-        if (!this.currentBook || !this.bookmarkBtn)
-            return;
-        try {
-            const apiClient = this.bookStore.bookApiClient;
-            const response = await apiClient.getBookmarks(this.currentBook.path);
-            const bookmarks = response.bookmarks || [];
-            const existing = bookmarks.find((bm) => Math.floor(bm.position) === this.currentPage);
-            if (existing) {
-                await apiClient.deleteBookmark(existing.id);
-                this.updateBookmarkIcon(false);
-                ToastService.getInstance().show('Закладка удалена', 'info');
-            }
-            else {
-                await apiClient.saveBookmark({
-                    bookPath: this.currentBook.path,
-                    position: this.currentPage,
-                    text: `Страница ${this.currentPage + 1}`
-                });
-                this.updateBookmarkIcon(true);
-                ToastService.getInstance().show('Закладка успешно сохранена', 'success');
-            }
-        }
-        catch (err) {
-            console.error('Failed to toggle bookmark state', err);
-            ToastService.getInstance().show('Ошибка при изменении закладки', 'error');
-        }
+        const isBookmarked = await this.bookmarkManager.isPageBookmarked(this.currentBook.path, this.currentPage);
+        this.updateBookmarkIcon(isBookmarked);
     }
     updateBookmarkIcon(isActive) {
         if (!this.bookmarkBtn)

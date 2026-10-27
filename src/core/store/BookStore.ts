@@ -8,6 +8,7 @@ import {
 import { BookLibrary } from '../entities/book/BookLibrary.js';
 
 export class BookStore {
+
   private currentLibrary: BookLibrary | null = null;
   private currentPath: string = '/mnt/books';
   private listeners: (() => void)[] = [];
@@ -98,7 +99,7 @@ export class BookStore {
   search(term: string): BookItem[] {
     if (!this.currentLibrary) return [];
     return this.currentLibrary.items.filter((item) =>
-      item.name.toLowerCase().includes(term.toLowerCase()),
+    item.name.toLowerCase().includes(term.toLowerCase()),
     );
   }
 
@@ -117,7 +118,7 @@ export class BookStore {
   }
 
   async saveProgress(path: string, position: number): Promise<boolean> {
-    return this.bookApiClient.saveProgress(path, position);
+    return await this.bookApiClient.saveProgress(path, position);
   }
 
   async getProgress(path: string): Promise<number | null> {

@@ -11,6 +11,11 @@ export class BooksContentContainer implements Component {
   private readonly reader: BookReaderModal;
   private activeCards: BookCard[] = [];
   private rootElement: HTMLElement | null = null;
+  private booksPerPage = 20;
+  private currentPageIndex = 0;
+  private allSortedBooks: any[] = [];
+  private gridElement: HTMLElement | null = null;
+  private loadMoreBtn: HTMLButtonElement | null = null;
 
   constructor(private readonly bookStore: BookStore) {
     this.reader = new BookReaderModal(this.bookStore);
@@ -20,6 +25,7 @@ export class BooksContentContainer implements Component {
     if (!targetElement) return null;
     this.dispose();
     targetElement.innerHTML = '';
+    this.currentPageIndex = 0;
     const uiState = UiStateStore.getInstance().getState();
     const filterTerm = uiState.searchQuery.toLowerCase().trim();
     this.rootElement = document.createElement('div');
@@ -31,61 +37,93 @@ export class BooksContentContainer implements Component {
       rawBooks.sort((a, b) => {
         const seqA = a.sequence || '';
         const seqB = b.sequence || '';
-        if (seqA && !seqB)
-        return -1;
-        if (!seqA && seqB)
-        return 1;
-        if (seqA !== seqB) {
-          return seqA.localeCompare(seqB, 'ru');
-        }
+        if (seqA && !seqB) return -1;
+        if (!seqA && seqB) return 1;
+        if (seqA !== seqB) return seqA.localeCompare(seqB, 'ru');
         return (a.seq_number || 0) - (b.seq_number || 0);
       });
       if (filterTerm) {
-        rawBooks = rawBooks.filter(b => (b.title && b.title.toLowerCase().includes(filterTerm)) ||
-        (b.sequence && b.sequence.toLowerCase().includes(filterTerm)));
+        rawBooks = rawBooks.filter(b =>
+        (b.title && b.title.toLowerCase().includes(filterTerm)) ||
+        (b.sequence && b.sequence.toLowerCase().includes(filterTerm))
+        );
       }
-      if (rawBooks.length === 0) {
+      this.allSortedBooks = rawBooks;
+      if (this.allSortedBooks.length === 0) {
         const emptyDiv = document.createElement('div');
         emptyDiv.className = 'books-global-empty-state';
-        emptyDiv.textContent = filterTerm ? '📚 Ничего не найдено' : '📚 Библиотека пуста. Запустите сканирование.';
+        emptyDiv.textContent = filterTerm ? '📚 Ничего не найдено' : '📚 Библиотека пуста.';
         this.rootElement.appendChild(emptyDiv);
         targetElement.appendChild(this.rootElement);
         return this.rootElement;
       }
-      const gridElement = document.createElement('div');
-      gridElement.className = 'books-unified-grid';
-      rawBooks.forEach((bookData) => {
-        const item = new BookItem({
-          icon: 'book',
-          isDirectory: false,
-          isBook: true,
-          name: bookData.sequence
-          ? `[${bookData.sequence} №${bookData.seq_number}] ${bookData.title}`
-          : bookData.title,
-          path: bookData.path,
-          hasCover: bookData.has_cover,
-          format: 'fb2'
-        });
-        const bookCard = new BookCard(item, this.bookStore);
-        const cardElement = bookCard.render();
-        this.activeCards.push(bookCard);
-        cardElement.addEventListener('click', async (e) => {
-          e.preventDefault();
-          await this.reader.open(item);
-        });
-        gridElement.appendChild(cardElement);
-      });
-      this.rootElement.appendChild(gridElement);
-    }
-    catch (error) {
-      console.error('❌ Ошибка при рендеринге списка книг из БД:', error);
-      const errorDiv = document.createElement('div');
-      errorDiv.className = 'books-global-empty-state';
-      errorDiv.textContent = '❌ Не удалось загрузить книги из базы данных';
-      this.rootElement.appendChild(errorDiv);
+      this.gridElement = document.createElement('div');
+      this.gridElement.className = 'books-unified-grid';
+      this.rootElement.appendChild(this.gridElement);
+      this.renderNextBatch();
+      if (this.allSortedBooks.length > this.booksPerPage) {
+        this.createLoadMoreButton();
+      }
+    } catch (error) {
+      console.error('❌ Ошибка рендеринга:', error);
     }
     targetElement.appendChild(this.rootElement);
     return this.rootElement;
+  }
+
+  private renderNextBatch(): void {
+    if (!this.gridElement) return;
+    const start = this.currentPageIndex * this.booksPerPage;
+    const end = Math.min(start + this.booksPerPage, this.allSortedBooks.length);
+    const batch = this.allSortedBooks.slice(start, end);
+    batch.forEach((bookData) => {
+      const item = new BookItem({
+        icon: 'book',
+        isDirectory: false,
+        isBook: true,
+        name: bookData.sequence
+        ? `[${bookData.sequence} №${bookData.seq_number}] ${bookData.title}`
+        : bookData.title,
+        path: bookData.path,
+        hasCover: bookData.has_cover,
+        format: 'fb2'
+      });
+      const bookCard = new BookCard(item, this.bookStore);
+      const cardElement = bookCard.render();
+      this.activeCards.push(bookCard);
+      cardElement.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await this.reader.open(item);
+      });
+      this.gridElement?.appendChild(cardElement);
+    });
+    this.currentPageIndex++;
+    this.updateLoadMoreButtonVisibility();
+  }
+
+  private createLoadMoreButton(): void {
+    this.loadMoreBtn = document.createElement('button');
+    this.loadMoreBtn.className = 'books-load-more-btn';
+    this.loadMoreBtn.textContent = 'Загрузить ещё книги...';
+    Object.assign(this.loadMoreBtn.style, {
+      display: 'block',
+      margin: '20px auto',
+      padding: '10px 24px',
+      backgroundColor: 'var(--bg3)',
+      color: 'var(--fg)',
+      border: 'none',
+      borderRadius: '4px',
+      cursor: 'pointer'
+    });
+    this.loadMoreBtn.addEventListener('click', () => this.renderNextBatch());
+    this.rootElement?.appendChild(this.loadMoreBtn);
+  }
+
+  private updateLoadMoreButtonVisibility(): void {
+    if (!this.loadMoreBtn) return;
+    if (this.currentPageIndex * this.booksPerPage >= this.allSortedBooks.length) {
+      this.loadMoreBtn.style.display = 'none';
+    }
   }
 
   public dispose(): void {
@@ -96,5 +134,7 @@ export class BooksContentContainer implements Component {
     this.activeCards = [];
     this.reader.close();
     this.rootElement = null;
+    this.gridElement = null;
+    this.loadMoreBtn = null;
   }
 }

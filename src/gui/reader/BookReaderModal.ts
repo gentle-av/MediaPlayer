@@ -1,7 +1,6 @@
 import { BookItem } from '../../core/entities/book/BookItem.js';
 import { BookStore } from '../../core/store/BookStore.js';
-import { ToastService } from '../components/ToastService.js';
-import { BookApiClient } from '../../core/api/BookApiClient.js';
+import { BookmarkManager } from './BookmarkManager.js';
 
 export class BookReaderModal {
 
@@ -12,8 +11,11 @@ export class BookReaderModal {
   private currentPage = 0;
   private saveTimer: number | null = null;
   private bookmarkBtn: HTMLButtonElement | null = null;
+  private readonly bookmarkManager: BookmarkManager;
 
-  constructor(private readonly bookStore: BookStore) {}
+  constructor(private readonly bookStore: BookStore) {
+    this.bookmarkManager = new BookmarkManager(this.bookStore);
+  }
 
   public async open(book: BookItem): Promise<void> {
     this.close();
@@ -42,9 +44,13 @@ export class BookReaderModal {
       return;
     }
     this.pages = this.paginate(content);
-    const savedPosition = await this.bookStore.getProgress(book.path);
-    if (savedPosition !== null && savedPosition < this.pages.length) {
-      this.currentPage = savedPosition;
+    const savedProgress = await this.bookStore.getProgress(book.path);
+    if (savedProgress !== null && savedProgress < this.pages.length) {
+      this.currentPage = savedProgress;
+    }
+    const autoPageTarget = await this.bookmarkManager.checkInitialAutoTransition(book.path, this.pages.length);
+    if (autoPageTarget !== null) {
+      this.currentPage = autoPageTarget;
     }
     this.renderPage();
   }
@@ -101,7 +107,10 @@ export class BookReaderModal {
     `;
     this.bookmarkBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
-      await this.toggleBookmark();
+      if (!this.currentBook)
+      return;
+      const isBookmarked = await this.bookmarkManager.toggleBookmark(this.currentBook.path, this.currentPage);
+      this.updateBookmarkIcon(isBookmarked);
     });
     const closeButton = document.createElement('button');
     closeButton.className = 'modal-close';
@@ -135,16 +144,20 @@ export class BookReaderModal {
     const parser = new DOMParser();
     const doc = parser.parseFromString(rawXml, 'text/xml');
     const body = doc.querySelector('body');
-    if (!body) return [this.createErrorPage('Не удалось найти текст книги в файле.')];
+    if (!body)
+    return [this.createErrorPage('Не удалось найти текст книги в файле.')];
     const elements = body.querySelectorAll('p, title, subtitle, v');
     const paragraphs: string[] = [];
     elements.forEach(el => {
       if (el.tagName === 'title' || el.tagName === 'subtitle') {
         const text = el.textContent?.trim();
-        if (text) paragraphs.push(`<h2 class="book-chapter-title">${text}</h2>`);
-      } else {
+        if (text)
+        paragraphs.push(`<h2 class="book-chapter-title">${text}</h2>`);
+      }
+      else {
         const text = el.textContent?.trim();
-        if (text) paragraphs.push(`<p>${text}</p>`);
+        if (text)
+        paragraphs.push(`<p>${text}</p>`);
       }
     });
     if (paragraphs.length === 0) {
@@ -168,10 +181,12 @@ export class BookReaderModal {
     return pageEl;
   }
 
-  private renderPage(): void {
-    if (!this.contentContainer) return;
+  private async renderPage(): Promise<void> {
+    if (!this.contentContainer)
+    return;
     const pageElement = this.pages[this.currentPage];
-    if (!pageElement) return;
+    if (!pageElement)
+    return;
     this.contentContainer.innerHTML = '';
     this.contentContainer.appendChild(pageElement.cloneNode(true));
     this.contentContainer.scrollTop = 0;
@@ -179,12 +194,13 @@ export class BookReaderModal {
     if (pageInfo) {
       pageInfo.textContent = `${this.currentPage + 1} / ${this.pages.length}`;
     }
-    this.checkCurrentPageBookmark();
+    await this.checkCurrentPageBookmark();
     this.scheduleProgressSave();
   }
 
   private goToPage(index: number): void {
-    if (index < 0 || index >= this.pages.length) return;
+    if (index < 0 || index >= this.pages.length)
+    return;
     this.currentPage = index;
     this.renderPage();
   }
@@ -199,58 +215,28 @@ export class BookReaderModal {
   }
 
   private async saveProgressNow(): Promise<void> {
-    if (!this.currentBook) return;
+    if (!this.currentBook)
+    return;
     await this.bookStore.saveProgress(this.currentBook.path, this.currentPage);
   }
 
   private async checkCurrentPageBookmark(): Promise<void> {
-    if (!this.currentBook || !this.bookmarkBtn) return;
-    try {
-      const apiClient = (this.bookStore as any).bookApiClient as BookApiClient;
-      const response = await apiClient.getBookmarks(this.currentBook.path);
-      const bookmarks = response.bookmarks || [];
-      const hasBookmark = bookmarks.some((bm: any) => Math.floor(bm.position) === this.currentPage);
-      this.updateBookmarkIcon(hasBookmark);
-    } catch (err) {
-      console.warn('Failed to check bookmarks status', err);
-    }
-  }
-
-  private async toggleBookmark(): Promise<void> {
-    if (!this.currentBook || !this.bookmarkBtn) return;
-    try {
-      const apiClient = (this.bookStore as any).bookApiClient as BookApiClient;
-      const response = await apiClient.getBookmarks(this.currentBook.path);
-      const bookmarks = response.bookmarks || [];
-      const existing = bookmarks.find((bm: any) => Math.floor(bm.position) === this.currentPage);
-      if (existing) {
-        await apiClient.deleteBookmark(existing.id);
-        this.updateBookmarkIcon(false);
-        ToastService.getInstance().show('Закладка удалена', 'info');
-      } else {
-        await apiClient.saveBookmark({
-          bookPath: this.currentBook.path,
-          position: this.currentPage,
-          text: `Страница ${this.currentPage + 1}`
-        });
-        this.updateBookmarkIcon(true);
-        ToastService.getInstance().show('Закладка успешно сохранена', 'success');
-      }
-    } catch (err) {
-      console.error('Failed to toggle bookmark state', err);
-      ToastService.getInstance().show('Ошибка при изменении закладки', 'error');
-    }
+    if (!this.currentBook || !this.bookmarkBtn)
+    return;
+    const isBookmarked = await this.bookmarkManager.isPageBookmarked(this.currentBook.path, this.currentPage);
+    this.updateBookmarkIcon(isBookmarked);
   }
 
   private updateBookmarkIcon(isActive: boolean): void {
-    if (!this.bookmarkBtn) return;
+    if (!this.bookmarkBtn)
+    return;
     if (isActive) {
       this.bookmarkBtn.style.color = 'var(--yellow)';
       this.bookmarkBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path> </svg>`;
-    } else {
+    }
+    else {
       this.bookmarkBtn.style.color = 'var(--fg3)';
       this.bookmarkBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path> </svg>`;
     }
   }
-
 }

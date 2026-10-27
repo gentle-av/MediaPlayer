@@ -95,7 +95,7 @@ export class BookStore {
         return this.bookApiClient.getBookMeta(item.path);
     }
     async saveProgress(path, position) {
-        return this.bookApiClient.saveProgress(path, position);
+        return await this.bookApiClient.saveProgress(path, position);
     }
     async getProgress(path) {
         return this.bookApiClient.getProgress(path);
