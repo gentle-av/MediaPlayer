@@ -4,6 +4,12 @@ export class BookApiClient extends BaseApiClient {
     constructor() {
         super('api/books');
     }
+    async getAllBooksFromDb() {
+        const response = await this.request('api/books', {
+            method: 'GET'
+        });
+        return response.data;
+    }
     async listBooks(path = '/mnt/books') {
         try {
             const response = await this.request('api/books/list', {

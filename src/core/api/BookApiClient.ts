@@ -31,8 +31,16 @@ export interface AuthorInfo {
 }
 
 export class BookApiClient extends BaseApiClient<unknown> {
+
   constructor() {
     super('api/books');
+  }
+
+  public async getAllBooksFromDb(): Promise<{ success: boolean; books: BookEntry[] }> {
+    const response = await this.request<{ success: boolean; books: BookEntry[] }>('api/books', {
+      method: 'GET'
+    });
+    return response.data;
   }
 
   public async listBooks(path: string = '/mnt/books'): Promise<BookLibrary> {
@@ -50,13 +58,10 @@ export class BookApiClient extends BaseApiClient<unknown> {
 
   public async getBookContent(path: string): Promise<string | null> {
     try {
-      const response = await this.request<{ success: boolean; content: string }>(
-        'api/books/content',
-        {
-          method: 'POST',
-          body: JSON.stringify({ path }),
-        },
-      );
+      const response = await this.request<{ success: boolean; content: string }>('api/books/content', {
+        method: 'POST',
+        body: JSON.stringify({ path }),
+      });
       if (!response.data?.success) return null;
       return response.data.content ?? null;
     } catch (error) {
@@ -94,13 +99,10 @@ export class BookApiClient extends BaseApiClient<unknown> {
 
   public async saveProgress(path: string, position: number): Promise<boolean> {
     try {
-      const response = await this.request<{ success: boolean }>(
-        'api/books/progress',
-        {
-          method: 'POST',
-          body: JSON.stringify({ path, position }),
-        },
-      );
+      const response = await this.request<{ success: boolean }>('api/books/progress', {
+        method: 'POST',
+        body: JSON.stringify({ path, position }),
+      });
       return response.status === 200 && (response.data?.success ?? false);
     } catch (error) {
       console.error(error);
@@ -144,10 +146,7 @@ export class BookApiClient extends BaseApiClient<unknown> {
       const response = await this.request<{
         success: boolean;
         books: BookEntry[];
-      }>(
-        `api/books/by-author?author=${encodeURIComponent(author)}`,
-        { method: 'GET' },
-      );
+      }>(`api/books/by-author?author=${encodeURIComponent(author)}`, { method: 'GET' });
       if (!response.data?.success) return [];
       return response.data.books ?? [];
     } catch (error) {
@@ -161,10 +160,7 @@ export class BookApiClient extends BaseApiClient<unknown> {
       const response = await this.request<{
         success: boolean;
         data: AuthorInfo;
-      }>(
-        `api/books/author-info?name=${encodeURIComponent(author)}`,
-        { method: 'GET' },
-      );
+      }>(`api/books/author-info?name=${encodeURIComponent(author)}`, { method: 'GET' });
       if (!response.data?.success || !response.data.data) return null;
       return response.data.data;
     } catch (error) {
@@ -175,10 +171,7 @@ export class BookApiClient extends BaseApiClient<unknown> {
 
   public async getBookCover(path: string): Promise<Blob | null> {
     try {
-      const response = await fetch(
-        this.buildUrl(`api/books/cover?path=${encodeURIComponent(path)}`),
-        { method: 'GET' },
-      );
+      const response = await fetch(this.buildUrl(`api/books/cover?path=${encodeURIComponent(path)}`), { method: 'GET' });
       if (!response.ok) return null;
       return await response.blob();
     } catch (error) {

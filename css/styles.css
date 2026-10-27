@@ -37,11 +37,9 @@
 @import 'books/card-contents.css';
 @import 'books/authors-section.css';
 @import 'books/author-cards.css';
-@import 'books/author-stack.css';
 @import 'books/responsive.css';
 @import 'reader/core.css';
 @import 'reader/elements.css';
 @import 'reader/responsive.css';
 @import 'modals/author-info-frame.css';
-@import 'modals/author-info-meta.css';
 @import 'modals/author-info-books.css';

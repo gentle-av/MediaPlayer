@@ -1,14 +1,13 @@
 import { UiStateStore } from '../../core/store/UiStateStore.js';
 import { BookReaderModal } from '../reader/BookReaderModal.js';
-import { AuthorInfoModal } from '../modals/AuthorInfoModal.js';
 import { BookCard } from '../components/BookCard.js';
+import { BookItem } from '../../core/entities/book/BookItem.js';
 export class BooksContentContainer {
     constructor(bookStore) {
         this.bookStore = bookStore;
         this.activeCards = [];
         this.rootElement = null;
         this.reader = new BookReaderModal(this.bookStore);
-        this.authorModal = new AuthorInfoModal(this.bookStore, this.reader);
     }
     async render(targetElement) {
         if (!targetElement)
@@ -16,62 +15,69 @@ export class BooksContentContainer {
         this.dispose();
         targetElement.innerHTML = '';
         const uiState = UiStateStore.getInstance().getState();
-        const filterTerm = uiState.searchQuery;
-        const activePath = uiState.currentBookPath || '/mnt/books';
-        if (!this.bookStore.isLoaded() || this.bookStore.getCurrentPath() !== activePath) {
-            await this.bookStore.loadLibrary(activePath);
-        }
-        const allAuthors = await this.bookStore.loadAuthors();
+        const filterTerm = uiState.searchQuery.toLowerCase().trim();
         this.rootElement = document.createElement('div');
         this.rootElement.className = 'books-tab-root';
-        let filteredAuthors = allAuthors;
-        let allItems = this.bookStore.getItems();
-        if (filterTerm) {
-            const lowerTerm = filterTerm.toLowerCase().trim();
-            filteredAuthors = allAuthors.filter((a) => a.author.toLowerCase().includes(lowerTerm));
-            allItems = this.bookStore.search(filterTerm);
-        }
-        if (filteredAuthors.length === 0 && allItems.length === 0) {
-            const emptyDiv = document.createElement('div');
-            emptyDiv.className = 'books-global-empty-state';
-            emptyDiv.textContent = filterTerm ? '📚 Ничего не найдено' : '📚 Папка пуста';
-            this.rootElement.appendChild(emptyDiv);
-            targetElement.appendChild(this.rootElement);
-            return this.rootElement;
-        }
-        const gridElement = document.createElement('div');
-        gridElement.className = 'books-unified-grid';
-        filteredAuthors.forEach((authorItem) => {
-            const authorCard = document.createElement('div');
-            authorCard.className = 'books-card author-special-card';
-            const coverWrap = document.createElement('div');
-            coverWrap.className = 'books-card-cover';
-            coverWrap.innerHTML = `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>`;
-            const caption = document.createElement('figcaption');
-            caption.className = 'books-card-caption';
-            caption.innerHTML = `<strong>${authorItem.author}</strong><br><span style="color: var(--fg4); font-size: 0.75rem;">${authorItem.count} кн.</span>`;
-            authorCard.append(coverWrap, caption);
-            authorCard.addEventListener('click', async () => {
-                await this.authorModal.open(authorItem.author);
-            });
-            gridElement.appendChild(authorCard);
-        });
-        allItems.forEach((item) => {
-            const bookCard = new BookCard(item, this.bookStore);
-            const cardElement = bookCard.render();
-            this.activeCards.push(bookCard);
-            cardElement.addEventListener('click', async (e) => {
-                e.preventDefault();
-                if (item.isDirectory) {
-                    UiStateStore.getInstance().setBookPath(item.path);
+        try {
+            const apiClient = this.bookStore.bookApiClient;
+            const apiResponse = await apiClient.getAllBooksFromDb();
+            let rawBooks = apiResponse.books || [];
+            rawBooks.sort((a, b) => {
+                const seqA = a.sequence || '';
+                const seqB = b.sequence || '';
+                if (seqA && !seqB)
+                    return -1;
+                if (!seqA && seqB)
+                    return 1;
+                if (seqA !== seqB) {
+                    return seqA.localeCompare(seqB, 'ru');
                 }
-                else if (item.isBook) {
+                return (a.seq_number || 0) - (b.seq_number || 0);
+            });
+            if (filterTerm) {
+                rawBooks = rawBooks.filter(b => (b.title && b.title.toLowerCase().includes(filterTerm)) ||
+                    (b.sequence && b.sequence.toLowerCase().includes(filterTerm)));
+            }
+            if (rawBooks.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'books-global-empty-state';
+                emptyDiv.textContent = filterTerm ? '📚 Ничего не найдено' : '📚 Библиотека пуста. Запустите сканирование.';
+                this.rootElement.appendChild(emptyDiv);
+                targetElement.appendChild(this.rootElement);
+                return this.rootElement;
+            }
+            const gridElement = document.createElement('div');
+            gridElement.className = 'books-unified-grid';
+            rawBooks.forEach((bookData) => {
+                const item = new BookItem({
+                    icon: 'book',
+                    isDirectory: false,
+                    isBook: true,
+                    name: bookData.sequence
+                        ? `[${bookData.sequence} №${bookData.seq_number}] ${bookData.title}`
+                        : bookData.title,
+                    path: bookData.path,
+                    hasCover: bookData.has_cover,
+                    format: 'fb2'
+                });
+                const bookCard = new BookCard(item, this.bookStore);
+                const cardElement = bookCard.render();
+                this.activeCards.push(bookCard);
+                cardElement.addEventListener('click', async (e) => {
+                    e.preventDefault();
                     await this.reader.open(item);
-                }
+                });
+                gridElement.appendChild(cardElement);
             });
-            gridElement.appendChild(cardElement);
-        });
-        this.rootElement.appendChild(gridElement);
+            this.rootElement.appendChild(gridElement);
+        }
+        catch (error) {
+            console.error('❌ Ошибка при рендеринге списка книг из БД:', error);
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'books-global-empty-state';
+            errorDiv.textContent = '❌ Не удалось загрузить книги из базы данных';
+            this.rootElement.appendChild(errorDiv);
+        }
         targetElement.appendChild(this.rootElement);
         return this.rootElement;
     }
@@ -82,7 +88,6 @@ export class BooksContentContainer {
         this.activeCards.forEach((card) => card.dispose());
         this.activeCards = [];
         this.reader.close();
-        this.authorModal.close();
         this.rootElement = null;
     }
 }
