@@ -1,9 +1,11 @@
 export class PlayerMetadata {
+
   private trackNameElement: HTMLElement | null = null;
   private trackArtistElement: HTMLElement | null = null;
   private trackPathElement: HTMLElement | null = null;
   private previewArtElement: HTMLElement | null = null;
   private artImageElement: HTMLImageElement | null = null;
+
   public update(
   mediaTitle: string,
   mediaArtist: string,
@@ -72,6 +74,7 @@ export class PlayerMetadata {
       }
     }
   }
+
   private setDefaultMusicSvg(): void {
     if (!this.previewArtElement || !this.artImageElement) return;
     this.artImageElement.style.display = 'none';
@@ -89,6 +92,7 @@ export class PlayerMetadata {
     `,
     );
   }
+
   public render(): HTMLElement {
     const metadataContainer = document.createElement('div');
     metadataContainer.className = 'universal-bottom-player-info';
