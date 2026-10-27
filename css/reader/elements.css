@@ -12,17 +12,16 @@
 }
 
 .book-reader-page p {
-  margin-bottom: 1.2em;
-  text-indent: 2em;
+  margin-bottom: 0.8em;
+  text-indent: 1.5em;
 }
 
 .book-chapter-title {
   text-align: center;
-  margin: 2em 0 1em 0;
-  font-size: 1.4rem;
+  margin: 1.5em 0 0.8em 0;
+  font-size: 1.2rem;
   color: #fabd2f;
-  font-family: "Segoe UI", Tahoma, sans-serif;
-  text-indent: 0;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
 }
 
 .book-reader-footer {
