@@ -140,28 +140,27 @@ export class BookReaderModal {
     return footer;
   }
 
-  private paginate(rawXml: string): HTMLElement[] {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(rawXml, 'text/xml');
-    const body = doc.querySelector('body');
-    if (!body)
-    return [this.createErrorPage('Не удалось найти текст книги в файле.')];
-    const elements = body.querySelectorAll('p, title, subtitle, v');
+  private paginate(rawHtml: string): HTMLElement[] {
+    const container = document.createElement('div');
+    container.innerHTML = rawHtml;
     const paragraphs: string[] = [];
-    elements.forEach(el => {
-      if (el.tagName === 'title' || el.tagName === 'subtitle') {
-        const text = el.textContent?.trim();
-        if (text)
-        paragraphs.push(`<h2 class="book-chapter-title">${text}</h2>`);
-      }
-      else {
-        const text = el.textContent?.trim();
-        if (text)
-        paragraphs.push(`<p>${text}</p>`);
+    container.querySelectorAll('h2, h3, p, blockquote, pre').forEach((el) => {
+      const text = (el.textContent || '').trim();
+      if (!text) return;
+      if (el.tagName === 'H2' || el.tagName === 'H3') {
+        paragraphs.push(
+        `<h2 class="book-chapter-title">${this.escapeHtml(text)}</h2>`,
+        );
+      } else {
+        paragraphs.push(`<p>${this.escapeHtml(text)}</p>`);
       }
     });
     if (paragraphs.length === 0) {
-      return [this.createErrorPage('В книге нет текстового содержимого.')];
+      const fallback = (container.textContent || '').trim();
+      if (!fallback) {
+        return [this.createErrorPage('В книге нет текстового содержимого.')];
+      }
+      paragraphs.push(`<p>${this.escapeHtml(fallback)}</p>`);
     }
     const pages: HTMLElement[] = [];
     const chunkSize = 10;
@@ -172,6 +171,15 @@ export class BookReaderModal {
       pages.push(pageEl);
     }
     return pages;
+  }
+
+  private escapeHtml(text: string): string {
+    return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
   }
 
   private createErrorPage(message: string): HTMLElement {
