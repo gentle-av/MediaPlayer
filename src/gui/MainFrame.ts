@@ -19,6 +19,7 @@ import { PlaylistClearConfirmModal } from './modals/PlaylistClearConfirmModal.js
 import { AlbumDeleteConfirmModal } from './modals/AlbumDeleteConfirmModal.js';
 
 export class MainFrame {
+
   private header: Header;
   private sidebar: Sidebar;
   private settings: Settings;
@@ -29,27 +30,37 @@ export class MainFrame {
   private isUpdatingContent = false;
 
   constructor(
-    private musicStore: MusicStore,
-    private videoStore: VideoStore,
-    private bookStore: BookStore,
-    private playlistStore: PlaylistStore,
-    private playbackManager: PlaybackManager,
-    private player: Player,
-    private tvPlaybackManager: TvPlaybackManager,
-    private audioOutputManager: AudioOutputManager,
-    private readonly clearModal: PlaylistClearConfirmModal,
-    private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
+
+  private musicStore: MusicStore,
+
+  private videoStore: VideoStore,
+
+  private bookStore: BookStore,
+
+  private playlistStore: PlaylistStore,
+
+  private playbackManager: PlaybackManager,
+
+  private player: Player,
+
+  private tvPlaybackManager: TvPlaybackManager,
+
+  private audioOutputManager: AudioOutputManager,
+
+  private readonly clearModal: PlaylistClearConfirmModal,
+
+  private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
   ) {
     this.settings = new Settings(
-      this.tvPlaybackManager,
-      this.audioOutputManager,
+    this.tvPlaybackManager,
+    this.audioOutputManager,
     );
     this.componentFactory = new ComponentFactory();
     this.initFactory();
     this.header = new Header(
-      this.musicStore,
-      this.playlistStore,
-      this.playbackManager,
+    this.musicStore,
+    this.playlistStore,
+    this.playbackManager,
     );
     this.sidebar = new Sidebar((selectedTab: TabType) => {
       this.switchTab(selectedTab);
@@ -86,11 +97,11 @@ export class MainFrame {
       if (this.isUpdatingContent) return;
       const isTabChanged = this.currentTab !== state.currentTab;
       const isPathChanged =
-        state.currentTab === 'video' &&
-        this.videoStore.getCurrentPath() !== state.currentPath;
+      state.currentTab === 'video' &&
+      this.videoStore.getCurrentPath() !== state.currentPath;
       const isBookPathChanged =
-        state.currentTab === 'books' &&
-        this.bookStore.getCurrentPath() !== state.currentBookPath;
+      state.currentTab === 'books' &&
+      this.bookStore.getCurrentPath() !== state.currentBookPath;
       const currentRenderedQuery = this.contentArea?.dataset?.lastQuery || '';
       if (isTabChanged || isPathChanged || isBookPathChanged) {
         this.currentTab = state.currentTab;
@@ -99,7 +110,7 @@ export class MainFrame {
         await this.updateContent(this.currentTab);
       }
       const searchWrapper = appContainer.querySelector(
-        '.search-wrapper',
+      '.search-wrapper',
       ) as HTMLElement;
       if (searchWrapper) {
         if (state.currentTab === 'settings') {
@@ -114,7 +125,7 @@ export class MainFrame {
     setTimeout(() => {
       this.header.togglePlaylistButtonVisibility(this.currentTab === 'audio');
       const searchWrapper = appContainer.querySelector(
-        '.search-wrapper',
+      '.search-wrapper',
       ) as HTMLElement;
       if (searchWrapper && this.currentTab === 'settings') {
         searchWrapper.style.display = 'none';
@@ -126,22 +137,22 @@ export class MainFrame {
 
   private initFactory(): void {
     this.componentFactory.register(
-      'video',
-      () => new VideoContentContainer(this.videoStore, this.playbackManager),
+    'video',
+    () => new VideoContentContainer(this.videoStore, this.playbackManager),
     );
     this.componentFactory.register(
-      'audio',
-      () =>
-        new MusicContentContainer(
-          this.musicStore,
-          this.playlistStore,
-          this.playbackManager,
-          this.deleteAlbumModal,
-        ),
+    'audio',
+    () =>
+    new MusicContentContainer(
+    this.musicStore,
+    this.playlistStore,
+    this.playbackManager,
+    this.deleteAlbumModal,
+    ),
     );
     this.componentFactory.register(
-      'books',
-      () => new BooksContentContainer(this.bookStore),
+    'books',
+    () => new BooksContentContainer(this.bookStore),
     );
     this.componentFactory.register('settings', () => this.settings);
   }
@@ -149,7 +160,7 @@ export class MainFrame {
   private async switchTab(targetTab: TabType): Promise<void> {
     console.log('🔀 [MainFrame] switchTab:', targetTab);
     const searchInput = document.getElementById(
-      'globalSearchInput',
+    'globalSearchInput',
     ) as HTMLInputElement;
     if (searchInput) {
       searchInput.value = '';
@@ -157,13 +168,13 @@ export class MainFrame {
     const headerElement = document.querySelector('.app-header');
     if (headerElement) {
       const clearBtn = headerElement.querySelector(
-        '.search-clear-btn',
+      '.search-clear-btn',
       ) as HTMLElement;
       if (clearBtn) {
         clearBtn.classList.remove('visible');
       }
       const searchWrapper = headerElement.querySelector(
-        '.search-wrapper',
+      '.search-wrapper',
       ) as HTMLElement;
       if (searchWrapper) {
         if (targetTab === 'settings') {
@@ -191,6 +202,11 @@ export class MainFrame {
     console.log('📦 [MainFrame] updateContent:', activeTab);
     if (!this.contentArea) return;
     if (this.isUpdatingContent) return;
+    const activeElementBeforeUpdate = document.activeElement as HTMLElement | null;
+    const shouldRestoreFocusToContent =
+    activeElementBeforeUpdate !== null &&
+    (activeElementBeforeUpdate === this.contentArea ||
+    this.contentArea.contains(activeElementBeforeUpdate));
     this.isUpdatingContent = true;
     try {
       if (this.currentLiveComponent) {
@@ -211,8 +227,8 @@ export class MainFrame {
         }
       } catch (error) {
         console.error(
-          `❌ [MainFrame] Ошибка рендеринга вкладки "${activeTab}":`,
-          error,
+        `❌ [MainFrame] Ошибка рендеринга вкладки "${activeTab}":`,
+        error,
         );
         while (this.contentArea.firstChild) {
           this.contentArea.removeChild(this.contentArea.firstChild);
@@ -222,7 +238,9 @@ export class MainFrame {
         errorDiv.textContent = `Ошибка загрузки вкладки "${activeTab}"`;
         this.contentArea.appendChild(errorDiv);
       }
-      this.contentArea.focus({ preventScroll: true });
+      if (shouldRestoreFocusToContent) {
+        this.contentArea.focus({ preventScroll: true });
+      }
     } finally {
       this.isUpdatingContent = false;
     }
@@ -230,24 +248,24 @@ export class MainFrame {
 
   private bindPlayerControls(): void {
     this.player.bindControls(
-      () => {
-        this.playbackManager.togglePlay();
-      },
-      () => {
-        this.playbackManager.stop();
-      },
-      () => {
-        this.playbackManager.playNextTrack();
-      },
-      () => {
-        this.playbackManager.playPreviousTrack();
-      },
-      (seconds: number) => {
-        this.playbackManager.seek(seconds);
-      },
-      () => {
-        this.playbackManager.toggleFullscreen();
-      },
+    () => {
+      this.playbackManager.togglePlay();
+    },
+    () => {
+      this.playbackManager.stop();
+    },
+    () => {
+      this.playbackManager.playNextTrack();
+    },
+    () => {
+      this.playbackManager.playPreviousTrack();
+    },
+    (seconds: number) => {
+      this.playbackManager.seek(seconds);
+    },
+    () => {
+      this.playbackManager.toggleFullscreen();
+    },
     );
   }
 

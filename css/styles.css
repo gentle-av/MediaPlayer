@@ -40,6 +40,5 @@
 @import 'books/responsive.css';
 @import 'reader/core.css';
 @import 'reader/elements.css';
-@import 'reader/responsive.css';
 @import 'modals/author-info-frame.css';
 @import 'modals/author-info-books.css';

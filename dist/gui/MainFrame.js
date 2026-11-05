@@ -141,6 +141,10 @@ export class MainFrame {
             return;
         if (this.isUpdatingContent)
             return;
+        const activeElementBeforeUpdate = document.activeElement;
+        const shouldRestoreFocusToContent = activeElementBeforeUpdate !== null &&
+            (activeElementBeforeUpdate === this.contentArea ||
+                this.contentArea.contains(activeElementBeforeUpdate));
         this.isUpdatingContent = true;
         try {
             if (this.currentLiveComponent) {
@@ -170,7 +174,9 @@ export class MainFrame {
                 errorDiv.textContent = `Ошибка загрузки вкладки "${activeTab}"`;
                 this.contentArea.appendChild(errorDiv);
             }
-            this.contentArea.focus({ preventScroll: true });
+            if (shouldRestoreFocusToContent) {
+                this.contentArea.focus({ preventScroll: true });
+            }
         }
         finally {
             this.isUpdatingContent = false;

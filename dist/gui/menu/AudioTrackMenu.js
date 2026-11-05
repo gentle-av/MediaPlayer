@@ -26,7 +26,7 @@ export class AudioTrackMenu {
             const statusResponse = await fetch(`${Config.getConfig().baseUrl}` +
                 `/api/video/status?path=${encodeURIComponent(currentVideoPath)}`);
             const playbackStatus = await statusResponse.json();
-            const currentTrackIndex = playbackStatus.audioTrackIndex ?? -1;
+            const currentTrackIndex = playbackStatus.audioTrackIndex !== undefined ? Number(playbackStatus.audioTrackIndex) - 1 : -1;
             const finalPath = currentVideoPath || playbackStatus.currentFile || '';
             const tracksResponse = await fetch(`${Config.getConfig().baseUrl}/api/video/tracks`, {
                 method: 'POST',
@@ -45,16 +45,16 @@ export class AudioTrackMenu {
                 listContainer.appendChild(emptyElement);
             }
             else {
-                trackListData.tracks.forEach((track) => {
+                trackListData.tracks.forEach((track, index) => {
                     const itemElement = document.createElement('div');
                     itemElement.className = 'audio-stream-item';
-                    if (track.id === currentTrackIndex) {
+                    if (index === currentTrackIndex) {
                         itemElement.classList.add('selected');
                     }
                     const nameElement = document.createElement('span');
                     nameElement.className = 'audio-stream-name';
                     nameElement.textContent =
-                        track.title || track.lang || `Дорожка ${track.id}`;
+                        track.title || track.lang || `Дорожка ${index + 1}`;
                     itemElement.appendChild(nameElement);
                     if (track.codec) {
                         const codecElement = document.createElement('span');
@@ -66,7 +66,7 @@ export class AudioTrackMenu {
                         await fetch(`${Config.getConfig().baseUrl}/api/video/audio/track`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ streamIndex: track.id }),
+                            body: JSON.stringify({ streamIndex: index + 1 }),
                         });
                         this.close();
                     });

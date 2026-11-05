@@ -1,25 +1,18 @@
 import { Config } from '../../core/config/Config.js';
 
-export interface AudioStreamItem {
-  index: number;
-  lang?: string;
-  title?: string;
-  codec?: string;
-  channels?: number;
-}
-
 export class AudioTrackMenu {
+
   private menuElement: HTMLElement | null = null;
 
   public async show(
-    clickEvent: MouseEvent,
-    currentVideoPath: string,
+  clickEvent: MouseEvent,
+  currentVideoPath: string,
   ): Promise<void> {
     clickEvent.stopPropagation();
     this.close();
     this.menuElement = document.createElement('div');
     this.menuElement.className =
-      'audio-stream-popup visible dynamic-audio-track-menu';
+    'audio-stream-popup visible dynamic-audio-track-menu';
     this.menuElement.style.bottom = `${window.innerHeight - clickEvent.clientY + 10}px`;
     this.menuElement.style.left = `${Math.max(10, clickEvent.clientX - 150)}px`;
     const headerElement = document.createElement('div');
@@ -35,43 +28,43 @@ export class AudioTrackMenu {
     listContainer.className = 'audio-stream-list';
     try {
       const statusResponse = await fetch(
-        `${Config.getConfig().baseUrl}` +
-          `/api/video/status?path=${encodeURIComponent(currentVideoPath)}`,
+      `${Config.getConfig().baseUrl}` +
+      `/api/video/status?path=${encodeURIComponent(currentVideoPath)}`,
       );
       const playbackStatus = await statusResponse.json();
-      const currentTrackIndex = playbackStatus.audioTrackIndex ?? -1;
+      const currentTrackIndex = playbackStatus.audioTrackIndex !== undefined ? Number(playbackStatus.audioTrackIndex) - 1 : -1;
       const finalPath = currentVideoPath || playbackStatus.currentFile || '';
       const tracksResponse = await fetch(
-        `${Config.getConfig().baseUrl}/api/video/tracks`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ path: finalPath }),
+      `${Config.getConfig().baseUrl}/api/video/tracks`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ path: finalPath }),
+      },
       );
       const trackListData = await tracksResponse.json();
       if (
-        !trackListData.success ||
-        !trackListData.tracks ||
-        trackListData.tracks.length === 0
+      !trackListData.success ||
+      !trackListData.tracks ||
+      trackListData.tracks.length === 0
       ) {
         const emptyElement = document.createElement('div');
         emptyElement.className = 'audio-stream-item';
         emptyElement.textContent = 'Дорожки не найдены';
         listContainer.appendChild(emptyElement);
       } else {
-        trackListData.tracks.forEach((track: any) => {
+        trackListData.tracks.forEach((track: any, index: number) => {
           const itemElement = document.createElement('div');
           itemElement.className = 'audio-stream-item';
-          if (track.id === currentTrackIndex) {
+          if (index === currentTrackIndex) {
             itemElement.classList.add('selected');
           }
           const nameElement = document.createElement('span');
           nameElement.className = 'audio-stream-name';
           nameElement.textContent =
-            track.title || track.lang || `Дорожка ${track.id}`;
+          track.title || track.lang || `Дорожка ${index + 1}`;
           itemElement.appendChild(nameElement);
           if (track.codec) {
             const codecElement = document.createElement('span');
@@ -83,7 +76,7 @@ export class AudioTrackMenu {
             await fetch(`${Config.getConfig().baseUrl}/api/video/audio/track`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ streamIndex: track.id }),
+              body: JSON.stringify({ streamIndex: index + 1 }),
             });
             this.close();
           });
