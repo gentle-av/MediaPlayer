@@ -5,21 +5,29 @@ import { BookReaderModal } from '../reader/BookReaderModal.js';
 import { BookCard } from '../components/BookCard.js';
 import { BookItem } from '../../core/entities/book/BookItem.js';
 import { BookApiClient } from '../../core/api/BookApiClient.js';
+import { BookBackgroundMenu } from '../menu/BookBackgroundMenu.js';
+import { ContextMenu } from '../menu/ContextMenu.js';
 
 export class BooksContentContainer implements Component {
 
   private readonly reader: BookReaderModal;
+  private readonly backgroundMenu: BookBackgroundMenu;
+  private readonly contextMenu: ContextMenu;
   private activeCards: BookCard[] = [];
   private rootElement: HTMLElement | null = null;
   private allSortedBooks: any[] = [];
   private gridElement: HTMLElement | null = null;
+  private currentTargetElement: HTMLElement | null = null;
 
   constructor(private readonly bookStore: BookStore) {
     this.reader = new BookReaderModal(this.bookStore);
+    this.backgroundMenu = new BookBackgroundMenu(this.bookStore);
+    this.contextMenu = new ContextMenu();
   }
 
   public async render(targetElement: HTMLElement | null): Promise<HTMLElement | null> {
     if (!targetElement) return null;
+    this.currentTargetElement = targetElement;
     this.dispose();
     targetElement.innerHTML = '';
     const uiState = UiStateStore.getInstance().getState();
@@ -51,6 +59,7 @@ export class BooksContentContainer implements Component {
         emptyDiv.textContent = filterTerm ? '📚 Ничего не найдено' : '📚 Библиотека пуста.';
         this.rootElement.appendChild(emptyDiv);
         targetElement.appendChild(this.rootElement);
+        this.bindBackgroundMenu();
         return this.rootElement;
       }
       this.gridElement = document.createElement('div');
@@ -61,7 +70,21 @@ export class BooksContentContainer implements Component {
       console.error('❌ Ошибка рендеринга:', error);
     }
     targetElement.appendChild(this.rootElement);
+    this.bindBackgroundMenu();
     return this.rootElement;
+  }
+
+  private bindBackgroundMenu(): void {
+    if (!this.rootElement) return;
+    this.backgroundMenu.bind(
+    this.rootElement,
+    this.contextMenu,
+    async () => {
+      if (this.currentTargetElement) {
+        await this.render(this.currentTargetElement);
+      }
+    },
+    );
   }
 
   private renderAllBooks(): void {
@@ -85,11 +108,16 @@ export class BooksContentContainer implements Component {
         e.preventDefault();
         await this.reader.open(item);
       });
+      cardElement.addEventListener('contextmenu', (e) => {
+        e.stopPropagation();
+      });
       this.gridElement?.appendChild(cardElement);
     });
   }
 
   public dispose(): void {
+    this.backgroundMenu.close();
+    this.contextMenu.close();
     if (this.rootElement && this.rootElement.parentNode) {
       this.rootElement.parentNode.removeChild(this.rootElement);
     }
@@ -98,5 +126,6 @@ export class BooksContentContainer implements Component {
     this.reader.close();
     this.rootElement = null;
     this.gridElement = null;
+    this.currentTargetElement = null;
   }
 }
