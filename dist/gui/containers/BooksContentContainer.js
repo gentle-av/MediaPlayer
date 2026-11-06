@@ -2,6 +2,8 @@ import { UiStateStore } from '../../core/store/UiStateStore.js';
 import { BookReaderModal } from '../reader/BookReaderModal.js';
 import { BookCard } from '../components/BookCard.js';
 import { BookItem } from '../../core/entities/book/BookItem.js';
+import { BookBackgroundMenu } from '../menu/BookBackgroundMenu.js';
+import { ContextMenu } from '../menu/ContextMenu.js';
 export class BooksContentContainer {
     constructor(bookStore) {
         this.bookStore = bookStore;
@@ -9,11 +11,15 @@ export class BooksContentContainer {
         this.rootElement = null;
         this.allSortedBooks = [];
         this.gridElement = null;
+        this.currentTargetElement = null;
         this.reader = new BookReaderModal(this.bookStore);
+        this.backgroundMenu = new BookBackgroundMenu(this.bookStore);
+        this.contextMenu = new ContextMenu();
     }
     async render(targetElement) {
         if (!targetElement)
             return null;
+        this.currentTargetElement = targetElement;
         this.dispose();
         targetElement.innerHTML = '';
         const uiState = UiStateStore.getInstance().getState();
@@ -46,6 +52,7 @@ export class BooksContentContainer {
                 emptyDiv.textContent = filterTerm ? '📚 Ничего не найдено' : '📚 Библиотека пуста.';
                 this.rootElement.appendChild(emptyDiv);
                 targetElement.appendChild(this.rootElement);
+                this.bindBackgroundMenu();
                 return this.rootElement;
             }
             this.gridElement = document.createElement('div');
@@ -57,7 +64,17 @@ export class BooksContentContainer {
             console.error('❌ Ошибка рендеринга:', error);
         }
         targetElement.appendChild(this.rootElement);
+        this.bindBackgroundMenu();
         return this.rootElement;
+    }
+    bindBackgroundMenu() {
+        if (!this.rootElement)
+            return;
+        this.backgroundMenu.bind(this.rootElement, this.contextMenu, async () => {
+            if (this.currentTargetElement) {
+                await this.render(this.currentTargetElement);
+            }
+        });
     }
     renderAllBooks() {
         if (!this.gridElement)
@@ -81,10 +98,15 @@ export class BooksContentContainer {
                 e.preventDefault();
                 await this.reader.open(item);
             });
+            cardElement.addEventListener('contextmenu', (e) => {
+                e.stopPropagation();
+            });
             this.gridElement?.appendChild(cardElement);
         });
     }
     dispose() {
+        this.backgroundMenu.close();
+        this.contextMenu.close();
         if (this.rootElement && this.rootElement.parentNode) {
             this.rootElement.parentNode.removeChild(this.rootElement);
         }
@@ -93,6 +115,7 @@ export class BooksContentContainer {
         this.reader.close();
         this.rootElement = null;
         this.gridElement = null;
+        this.currentTargetElement = null;
     }
 }
 //# sourceMappingURL=BooksContentContainer.js.map

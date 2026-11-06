@@ -108,6 +108,15 @@ export class BookStore {
     async getBookCover(path) {
         return this.bookApiClient.getBookCover(path);
     }
+    async startLibraryScan(directory) {
+        return await this.bookApiClient.startLibraryScan(directory);
+    }
+    async getLibraryScanStatus() {
+        return await this.bookApiClient.getLibraryScanStatus();
+    }
+    async reloadAllBooksFromDb() {
+        return await this.bookApiClient.getAllBooksFromDb();
+    }
     notifyListeners() {
         this.listeners.forEach((listener) => listener());
     }

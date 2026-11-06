@@ -38,6 +38,7 @@
 @import 'books/authors-section.css';
 @import 'books/author-cards.css';
 @import 'books/responsive.css';
+@import 'books/background-menu.css';
 @import 'reader/core.css';
 @import 'reader/elements.css';
 @import 'modals/author-info-frame.css';

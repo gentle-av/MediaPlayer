@@ -142,5 +142,40 @@ export class BookApiClient extends BaseApiClient {
             return null;
         }
     }
+    async startLibraryScan(directory) {
+        try {
+            const body = directory ? JSON.stringify({ dir: directory }) : '{}';
+            const response = await this.request('api/books/scan', { method: 'POST', body });
+            if (response.status !== 200)
+                return false;
+            return response.data?.success === true;
+        }
+        catch (error) {
+            console.error('[BookApiClient] startLibraryScan failed:', error);
+            return false;
+        }
+    }
+    async getLibraryScanStatus() {
+        try {
+            const response = await this.request('api/books/scan/status', {
+                method: 'GET',
+            });
+            const data = response.data ?? {};
+            return {
+                scanning: !!data.scanning,
+                finished: !!data.finished,
+                scanResult: data.scan_result === 'ok' || data.scan_result === 'error'
+                    ? data.scan_result
+                    : 'unknown',
+                total: typeof data.total === 'number' ? data.total : 0,
+                processed: typeof data.processed === 'number' ? data.processed : 0,
+                progress: typeof data.progress === 'number' ? data.progress : 0,
+            };
+        }
+        catch (error) {
+            console.error('[BookApiClient] getLibraryScanStatus failed:', error);
+            return null;
+        }
+    }
 }
 //# sourceMappingURL=BookApiClient.js.map

@@ -1,0 +1,23 @@
+.book-refresh-dialog .library-scan-progress {
+  width: 100%;
+  height: 6px;
+  background: var(--bg3);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 10px;
+}
+
+.book-refresh-dialog .library-scan-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--yellow) 0%, var(--orange) 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.book-refresh-dialog .library-scan-status {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--fg3);
+  min-height: 16px;
+}
