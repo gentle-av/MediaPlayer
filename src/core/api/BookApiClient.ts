@@ -39,6 +39,15 @@ export interface BookmarkEntry {
   updated?: string;
 }
 
+export interface BookScanStatus {
+  scanning: boolean;
+  finished: boolean;
+  scanResult: 'ok' | 'error' | 'unknown';
+  total: number;
+  processed: number;
+  progress: number;
+}
+
 export class BookApiClient extends BaseApiClient<unknown> {
 
   constructor() {
@@ -204,6 +213,44 @@ export class BookApiClient extends BaseApiClient<unknown> {
       return await response.blob();
     } catch (error) {
       console.error(`[BookApiClient] getBookCover failed for ${path}:`, error);
+      return null;
+    }
+  }
+
+  public async startLibraryScan(directory?: string): Promise<boolean> {
+    try {
+      const body = directory ? JSON.stringify({ dir: directory }) : '{}';
+      const response = await this.request<{ success: boolean; scanning?: boolean }>(
+      'api/books/scan',
+      { method: 'POST', body },
+      );
+      if (response.status !== 200) return false;
+      return response.data?.success === true;
+    } catch (error) {
+      console.error('[BookApiClient] startLibraryScan failed:', error);
+      return false;
+    }
+  }
+
+  public async getLibraryScanStatus(): Promise<BookScanStatus | null> {
+    try {
+      const response = await this.request<any>('api/books/scan/status', {
+        method: 'GET',
+      });
+      const data = response.data ?? {};
+      return {
+        scanning: !!data.scanning,
+        finished: !!data.finished,
+        scanResult:
+        data.scan_result === 'ok' || data.scan_result === 'error'
+        ? data.scan_result
+        : 'unknown',
+        total: typeof data.total === 'number' ? data.total : 0,
+        processed: typeof data.processed === 'number' ? data.processed : 0,
+        progress: typeof data.progress === 'number' ? data.progress : 0,
+      };
+    } catch (error) {
+      console.error('[BookApiClient] getLibraryScanStatus failed:', error);
       return null;
     }
   }
