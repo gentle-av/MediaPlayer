@@ -7,26 +7,27 @@ export class BookBackgroundMenu {
     }
     bind(element, siblingMenu, onRefreshed) {
         element.addEventListener('contextmenu', (e) => {
-            if (e.target === element) {
-                e.preventDefault();
-                e.stopPropagation();
-                if (siblingMenu) {
-                    siblingMenu.close();
-                }
-                this.contextMenu.show(e, [
-                    {
-                        label: 'Обновить библиотеку',
-                        action: () => {
-                            const refreshModal = new BookRefreshModal(this.bookStore);
-                            refreshModal.open(() => {
-                                if (onRefreshed) {
-                                    void onRefreshed();
-                                }
-                            });
-                        },
-                    },
-                ]);
+            if (e.target.closest('.books-card')) {
+                return;
             }
+            e.preventDefault();
+            e.stopPropagation();
+            if (siblingMenu) {
+                siblingMenu.close();
+            }
+            this.contextMenu.show(e, [
+                {
+                    label: 'Обновить библиотеку',
+                    action: () => {
+                        const refreshModal = new BookRefreshModal(this.bookStore);
+                        refreshModal.open(() => {
+                            if (onRefreshed) {
+                                void onRefreshed();
+                            }
+                        });
+                    },
+                },
+            ]);
         });
     }
     close() {

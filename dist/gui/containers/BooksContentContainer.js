@@ -98,9 +98,6 @@ export class BooksContentContainer {
                 e.preventDefault();
                 await this.reader.open(item);
             });
-            cardElement.addEventListener('contextmenu', (e) => {
-                e.stopPropagation();
-            });
             this.gridElement?.appendChild(cardElement);
         });
     }
