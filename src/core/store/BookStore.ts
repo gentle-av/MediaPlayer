@@ -4,6 +4,7 @@ import {
   BookAuthor,
   BookEntry,
   AuthorInfo,
+  BookScanStatus,
 } from '../api/BookApiClient.js';
 import { BookLibrary } from '../entities/book/BookLibrary.js';
 
@@ -133,6 +134,18 @@ export class BookStore {
 
   async getBookCover(path: string): Promise<Blob | null> {
     return this.bookApiClient.getBookCover(path);
+  }
+
+  async startLibraryScan(directory?: string): Promise<boolean> {
+    return await this.bookApiClient.startLibraryScan(directory);
+  }
+
+  async getLibraryScanStatus(): Promise<BookScanStatus | null> {
+    return await this.bookApiClient.getLibraryScanStatus();
+  }
+
+  async reloadAllBooksFromDb(): Promise<{ success: boolean; books: BookEntry[] }> {
+    return await this.bookApiClient.getAllBooksFromDb();
   }
 
   private notifyListeners(): void {
