@@ -18,6 +18,8 @@ export class BooksContentContainer implements Component {
   private allSortedBooks: any[] = [];
   private gridElement: HTMLElement | null = null;
   private currentTargetElement: HTMLElement | null = null;
+  private renderChunkIndex = 0;
+  private readonly chunkSize = 40;
 
   constructor(private readonly bookStore: BookStore) {
     this.reader = new BookReaderModal(this.bookStore);
@@ -29,7 +31,7 @@ export class BooksContentContainer implements Component {
     if (!targetElement) return null;
     this.currentTargetElement = targetElement;
     this.dispose();
-    targetElement.innerHTML = '';
+    targetElement.innerHTML = '<div class="loading">📚 Загрузка книжной полки...</div>';
     const uiState = UiStateStore.getInstance().getState();
     const filterTerm = uiState.searchQuery.toLowerCase().trim();
     this.rootElement = document.createElement('div');
@@ -37,6 +39,8 @@ export class BooksContentContainer implements Component {
     try {
       const apiClient = (this.bookStore as any).bookApiClient as BookApiClient;
       const apiResponse = await apiClient.getAllBooksFromDb();
+      if (!targetElement.isConnected) return null;
+      targetElement.innerHTML = '';
       let rawBooks = apiResponse.books || [];
       rawBooks.sort((a, b) => {
         const seqA = a.sequence || '';
@@ -65,31 +69,23 @@ export class BooksContentContainer implements Component {
       this.gridElement = document.createElement('div');
       this.gridElement.className = 'books-unified-grid';
       this.rootElement.appendChild(this.gridElement);
-      this.renderAllBooks();
+      this.renderChunkIndex = 0;
+      this.renderNextChunk();
     } catch (error) {
-      console.error('❌ Ошибка рендеринга:', error);
+      console.error('❌ Ошибка рендеринга книг:', error);
+      targetElement.innerHTML = '<div class="empty">❌ Ошибка при загрузке книг</div>';
     }
     targetElement.appendChild(this.rootElement);
     this.bindBackgroundMenu();
     return this.rootElement;
   }
 
-  private bindBackgroundMenu(): void {
-    if (!this.rootElement) return;
-    this.backgroundMenu.bind(
-    this.rootElement,
-    this.contextMenu,
-    async () => {
-      if (this.currentTargetElement) {
-        await this.render(this.currentTargetElement);
-      }
-    },
-    );
-  }
-
-  private renderAllBooks(): void {
-    if (!this.gridElement) return;
-    this.allSortedBooks.forEach((bookData) => {
+  private renderNextChunk(): void {
+    if (!this.gridElement || this.renderChunkIndex >= this.allSortedBooks.length) return;
+    const start = this.renderChunkIndex;
+    const end = Math.min(start + this.chunkSize, this.allSortedBooks.length);
+    const chunk = this.allSortedBooks.slice(start, end);
+    chunk.forEach((bookData) => {
       const item = new BookItem({
         icon: 'book',
         isDirectory: false,
@@ -110,6 +106,23 @@ export class BooksContentContainer implements Component {
       });
       this.gridElement?.appendChild(cardElement);
     });
+    this.renderChunkIndex = end;
+    if (this.renderChunkIndex < this.allSortedBooks.length) {
+      setTimeout(() => this.renderNextChunk(), 0);
+    }
+  }
+
+  private bindBackgroundMenu(): void {
+    if (!this.rootElement) return;
+    this.backgroundMenu.bind(
+    this.rootElement,
+    this.contextMenu,
+    async () => {
+      if (this.currentTargetElement) {
+        await this.render(this.currentTargetElement);
+      }
+    },
+    );
   }
 
   public dispose(): void {

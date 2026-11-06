@@ -12,6 +12,8 @@ export class BooksContentContainer {
         this.allSortedBooks = [];
         this.gridElement = null;
         this.currentTargetElement = null;
+        this.renderChunkIndex = 0;
+        this.chunkSize = 40;
         this.reader = new BookReaderModal(this.bookStore);
         this.backgroundMenu = new BookBackgroundMenu(this.bookStore);
         this.contextMenu = new ContextMenu();
@@ -21,7 +23,7 @@ export class BooksContentContainer {
             return null;
         this.currentTargetElement = targetElement;
         this.dispose();
-        targetElement.innerHTML = '';
+        targetElement.innerHTML = '<div class="loading">📚 Загрузка книжной полки...</div>';
         const uiState = UiStateStore.getInstance().getState();
         const filterTerm = uiState.searchQuery.toLowerCase().trim();
         this.rootElement = document.createElement('div');
@@ -29,6 +31,9 @@ export class BooksContentContainer {
         try {
             const apiClient = this.bookStore.bookApiClient;
             const apiResponse = await apiClient.getAllBooksFromDb();
+            if (!targetElement.isConnected)
+                return null;
+            targetElement.innerHTML = '';
             let rawBooks = apiResponse.books || [];
             rawBooks.sort((a, b) => {
                 const seqA = a.sequence || '';
@@ -58,28 +63,24 @@ export class BooksContentContainer {
             this.gridElement = document.createElement('div');
             this.gridElement.className = 'books-unified-grid';
             this.rootElement.appendChild(this.gridElement);
-            this.renderAllBooks();
+            this.renderChunkIndex = 0;
+            this.renderNextChunk();
         }
         catch (error) {
-            console.error('❌ Ошибка рендеринга:', error);
+            console.error('❌ Ошибка рендеринга книг:', error);
+            targetElement.innerHTML = '<div class="empty">❌ Ошибка при загрузке книг</div>';
         }
         targetElement.appendChild(this.rootElement);
         this.bindBackgroundMenu();
         return this.rootElement;
     }
-    bindBackgroundMenu() {
-        if (!this.rootElement)
+    renderNextChunk() {
+        if (!this.gridElement || this.renderChunkIndex >= this.allSortedBooks.length)
             return;
-        this.backgroundMenu.bind(this.rootElement, this.contextMenu, async () => {
-            if (this.currentTargetElement) {
-                await this.render(this.currentTargetElement);
-            }
-        });
-    }
-    renderAllBooks() {
-        if (!this.gridElement)
-            return;
-        this.allSortedBooks.forEach((bookData) => {
+        const start = this.renderChunkIndex;
+        const end = Math.min(start + this.chunkSize, this.allSortedBooks.length);
+        const chunk = this.allSortedBooks.slice(start, end);
+        chunk.forEach((bookData) => {
             const item = new BookItem({
                 icon: 'book',
                 isDirectory: false,
@@ -99,6 +100,19 @@ export class BooksContentContainer {
                 await this.reader.open(item);
             });
             this.gridElement?.appendChild(cardElement);
+        });
+        this.renderChunkIndex = end;
+        if (this.renderChunkIndex < this.allSortedBooks.length) {
+            setTimeout(() => this.renderNextChunk(), 0);
+        }
+    }
+    bindBackgroundMenu() {
+        if (!this.rootElement)
+            return;
+        this.backgroundMenu.bind(this.rootElement, this.contextMenu, async () => {
+            if (this.currentTargetElement) {
+                await this.render(this.currentTargetElement);
+            }
         });
     }
     dispose() {
