@@ -199,6 +199,19 @@ export class PlaybackManager {
     dispose() {
         this.stopCurrentPlayback();
     }
+    handlePlaybackEnded() {
+        if (this.currentType === 'video') {
+            this.stopCurrentPlayback();
+            void this.videoApiClient
+                .closeVideo()
+                .catch((error) => console.error(error));
+            return true;
+        }
+        if (this.currentType === 'music') {
+            this.playNextTrack();
+        }
+        return false;
+    }
     startPolling(targetPath) {
         if (this.pollingIntervalId) {
             clearTimeout(this.pollingIntervalId);
@@ -219,8 +232,11 @@ export class PlaybackManager {
                     if (current !== undefined && total !== undefined) {
                         this.mediaPlayer.updateProgress(current, total);
                         const reachedEnd = total > 0 && current >= total - 2;
-                        if (this.currentType === 'music' && reachedEnd) {
-                            this.playNextTrack();
+                        if (reachedEnd) {
+                            const fullyStopped = this.handlePlaybackEnded();
+                            if (fullyStopped) {
+                                return;
+                            }
                         }
                     }
                     if (this.currentType === 'video' && metrics.paused !== undefined) {

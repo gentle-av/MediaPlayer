@@ -6,10 +6,10 @@ import { VideoItem } from '../entities/video/VideoItem.js';
 import { Metadata } from '../entities/music/Metadata.js';
 import { MusicApiClient } from '../api/MusicApiClient.js';
 import { VideoApiClient } from '../api/VideoApiClient.js';
-
 export type PlaybackType = 'none' | 'video' | 'music';
 
 export class PlaybackManager {
+
   private currentType: PlaybackType = 'none';
   private pollingIntervalId: number | null = null;
   private isAudioPaused = false;
@@ -21,9 +21,12 @@ export class PlaybackManager {
   private readonly videoApiClient: VideoApiClient;
 
   constructor(
-    private mediaPlayer: IMediaPlayer,
-    private musicStore: MusicStore,
-    private videoStore: VideoStore,
+
+  private mediaPlayer: IMediaPlayer,
+
+  private musicStore: MusicStore,
+
+  private videoStore: VideoStore,
   ) {
     this.musicApiClient = new MusicApiClient();
     this.videoApiClient = new VideoApiClient();
@@ -68,10 +71,10 @@ export class PlaybackManager {
     this.currentVideoPath = videoItem.path;
     this.mediaPlayer.setVisibility(true);
     this.mediaPlayer.updateMediaInfo(
-      videoItem.name,
-      'Video-translation',
-      videoItem.path,
-      'video',
+    videoItem.name,
+    'Video-translation',
+    videoItem.path,
+    'video',
     );
     this.mediaPlayer.setPlayState(true);
     await this.videoStore.openVideo(videoItem);
@@ -79,20 +82,20 @@ export class PlaybackManager {
   }
 
   public async playMusic(
-    track: Metadata,
-    playlistContext: Metadata[] = [],
+  track: Metadata,
+  playlistContext: Metadata[] = [],
   ): Promise<void> {
     if (
-      playlistContext.length === 0 &&
-      this.currentType === 'music' &&
-      this.currentPlaylist.some((t) => t.filePath === track.filePath)
+    playlistContext.length === 0 &&
+    this.currentType === 'music' &&
+    this.currentPlaylist.some((t) => t.filePath === track.filePath)
     ) {
       playlistContext = this.currentPlaylist;
     }
     const isSameContext =
-      playlistContext.length > 0 &&
-      this.currentPlaylist.length === playlistContext.length &&
-      this.currentPlaylist[0]?.filePath === playlistContext[0]?.filePath;
+    playlistContext.length > 0 &&
+    this.currentPlaylist.length === playlistContext.length &&
+    this.currentPlaylist[0]?.filePath === playlistContext[0]?.filePath;
     if (!isSameContext) {
       this.stopCurrentPlayback();
       this.currentType = 'music';
@@ -100,7 +103,7 @@ export class PlaybackManager {
       if (playlistContext.length > 0) {
         this.currentPlaylist = playlistContext;
         this.currentTrackIndex = playlistContext.findIndex(
-          (t) => t.filePath === track.filePath,
+        (t) => t.filePath === track.filePath,
         );
       } else {
         this.currentPlaylist = [track];
@@ -108,17 +111,17 @@ export class PlaybackManager {
       }
       this.mediaPlayer.setVisibility(true);
       this.mediaPlayer.updateMediaInfo(
-        track.title,
-        track.artist,
-        undefined,
-        'music',
-        track.album,
+      track.title,
+      track.artist,
+      undefined,
+      'music',
+      track.album,
       );
       this.musicStore.setCurrentTrack(track);
       const paths = this.currentPlaylist.map((t) => t.filePath);
       const isSuccess = await this.musicApiClient.playAudioPlaylist(
-        paths,
-        this.currentTrackIndex,
+      paths,
+      this.currentTrackIndex,
       );
       if (isSuccess) {
         this.mediaPlayer.setPlayState(true);
@@ -126,26 +129,26 @@ export class PlaybackManager {
       this.startPolling(track.filePath);
     } else {
       const newIndex = this.currentPlaylist.findIndex(
-        (t) => t.filePath === track.filePath,
+      (t) => t.filePath === track.filePath,
       );
       if (newIndex < 0) {
         console.warn(
-          '[PlaybackManager] Track not found in current playlist:',
-          track.filePath,
+        '[PlaybackManager] Track not found in current playlist:',
+        track.filePath,
         );
         return this.playMusic(track, []);
       }
       this.currentTrackIndex = newIndex;
       this.mediaPlayer.updateMediaInfo(
-        track.title,
-        track.artist,
-        undefined,
-        'music',
-        track.album,
+      track.title,
+      track.artist,
+      undefined,
+      'music',
+      track.album,
       );
       this.musicStore.setCurrentTrack(track);
       const isSuccess = await this.musicApiClient.changeAudioTrackByIndex(
-        this.currentTrackIndex,
+      this.currentTrackIndex,
       );
       if (isSuccess) {
         this.isAudioPaused = false;
@@ -158,7 +161,7 @@ export class PlaybackManager {
   public async togglePlay(): Promise<void> {
     if (this.currentType === 'music') {
       const isSuccess = await this.musicApiClient.toggleAudioPlayback(
-        this.isAudioPaused,
+      this.isAudioPaused,
       );
       if (isSuccess) {
         this.isAudioPaused = !this.isAudioPaused;
@@ -168,7 +171,7 @@ export class PlaybackManager {
       const isSuccess = await this.videoApiClient.toggleVideoPlayback();
       if (isSuccess) {
         const status = await this.videoApiClient.getVideoStatus(
-          this.currentVideoPath,
+        this.currentVideoPath,
         );
         if (status) {
           this.mediaPlayer.setPlayState(!status.paused);
@@ -189,10 +192,10 @@ export class PlaybackManager {
           this.currentPlaylist = [];
           this.currentTrackIndex = -1;
           await playlistStore
-            .syncWithServer(activePlaylistName)
-            .catch((err: any) => {
-              console.error(err);
-            });
+          .syncWithServer(activePlaylistName)
+          .catch((err: any) => {
+            console.error(err);
+          });
         }
       }
       await this.musicApiClient.stopAudioPlayback();
@@ -215,12 +218,12 @@ export class PlaybackManager {
     if (nextIndex < this.currentPlaylist.length) {
       this.isAdvancing = true;
       this.playMusic(this.currentPlaylist[nextIndex], this.currentPlaylist)
-        .catch((error) => {
-          console.warn(error);
-        })
-        .finally(() => {
-          this.isAdvancing = false;
-        });
+      .catch((error) => {
+        console.warn(error);
+      })
+      .finally(() => {
+        this.isAdvancing = false;
+      });
     }
   }
 
@@ -257,6 +260,20 @@ export class PlaybackManager {
     this.stopCurrentPlayback();
   }
 
+  private handlePlaybackEnded(): boolean {
+    if (this.currentType === 'video') {
+      this.stopCurrentPlayback();
+      void this.videoApiClient
+      .closeVideo()
+      .catch((error) => console.error(error));
+      return true;
+    }
+    if (this.currentType === 'music') {
+      this.playNextTrack();
+    }
+    return false;
+  }
+
   public startPolling(targetPath: string): void {
     if (this.pollingIntervalId) {
       clearTimeout(this.pollingIntervalId);
@@ -268,9 +285,9 @@ export class PlaybackManager {
       }
       try {
         const responseData =
-          this.currentType === 'video'
-            ? await this.videoApiClient.getVideoStatus(targetPath)
-            : await this.musicApiClient.getPlaybackState();
+        this.currentType === 'video'
+        ? await this.videoApiClient.getVideoStatus(targetPath)
+        : await this.musicApiClient.getPlaybackState();
         if (responseData) {
           const metrics = responseData.data || responseData;
           const current = metrics.currentTime;
@@ -278,30 +295,33 @@ export class PlaybackManager {
           if (current !== undefined && total !== undefined) {
             this.mediaPlayer.updateProgress(current, total);
             const reachedEnd = total > 0 && current >= total - 2;
-            if (this.currentType === 'music' && reachedEnd) {
-              this.playNextTrack();
+            if (reachedEnd) {
+              const fullyStopped = this.handlePlaybackEnded();
+              if (fullyStopped) {
+                return;
+              }
             }
           }
           if (this.currentType === 'video' && metrics.paused !== undefined) {
             this.mediaPlayer.setPlayState(!metrics.paused);
           }
           if (
-            this.currentType === 'music' &&
-            typeof metrics.currentIndex === 'number' &&
-            metrics.currentIndex !== this.currentTrackIndex &&
-            metrics.currentIndex >= 0 &&
-            metrics.currentIndex < this.currentPlaylist.length
+          this.currentType === 'music' &&
+          typeof metrics.currentIndex === 'number' &&
+          metrics.currentIndex !== this.currentTrackIndex &&
+          metrics.currentIndex >= 0 &&
+          metrics.currentIndex < this.currentPlaylist.length
           ) {
             const newTrack = this.currentPlaylist[metrics.currentIndex];
             if (newTrack) {
               this.currentTrackIndex = metrics.currentIndex;
               this.musicStore.setCurrentTrack(newTrack);
               this.mediaPlayer.updateMediaInfo(
-                newTrack.title,
-                newTrack.artist,
-                undefined,
-                'music',
-                newTrack.album,
+              newTrack.title,
+              newTrack.artist,
+              undefined,
+              'music',
+              newTrack.album,
               );
             }
           }
