@@ -13,6 +13,7 @@ export class PlaybackManager {
         this.currentPlaylist = [];
         this.currentTrackIndex = -1;
         this.isAdvancing = false;
+        this.trackEndHandled = false;
         this.musicApiClient = new MusicApiClient();
         this.videoApiClient = new VideoApiClient();
     }
@@ -51,6 +52,7 @@ export class PlaybackManager {
         this.stopCurrentPlayback();
         this.currentType = 'video';
         this.currentVideoPath = videoItem.path;
+        this.trackEndHandled = false;
         this.mediaPlayer.setVisibility(true);
         this.mediaPlayer.updateMediaInfo(videoItem.name, 'Video-translation', videoItem.path, 'video');
         this.mediaPlayer.setPlayState(true);
@@ -58,6 +60,7 @@ export class PlaybackManager {
         this.startPolling(videoItem.path);
     }
     async playMusic(track, playlistContext = []) {
+        this.trackEndHandled = false;
         if (playlistContext.length === 0 &&
             this.currentType === 'music' &&
             this.currentPlaylist.some((t) => t.filePath === track.filePath)) {
@@ -194,6 +197,7 @@ export class PlaybackManager {
         this.currentType = 'none';
         this.currentVideoPath = '';
         this.isAudioPaused = false;
+        this.trackEndHandled = false;
         this.mediaPlayer.setVisibility(false);
     }
     dispose() {
@@ -217,22 +221,43 @@ export class PlaybackManager {
             clearTimeout(this.pollingIntervalId);
             this.pollingIntervalId = null;
         }
+        let isPollingTickActive = false;
         const executePollTick = async () => {
             if (this.currentType === 'none') {
                 return;
             }
+            if (isPollingTickActive) {
+                this.pollingIntervalId = window.setTimeout(executePollTick, 1000);
+                return;
+            }
+            isPollingTickActive = true;
             try {
-                const responseData = this.currentType === 'video'
+                const activeType = this.currentType;
+                const responseData = activeType === 'video'
                     ? await this.videoApiClient.getVideoStatus(targetPath)
                     : await this.musicApiClient.getPlaybackState();
-                if (responseData) {
+                if (responseData && this.currentType !== 'none') {
                     const metrics = responseData.data || responseData;
                     const current = metrics.currentTime;
                     const total = metrics.duration;
+                    if (this.currentType === 'music' &&
+                        typeof metrics.currentIndex === 'number' &&
+                        metrics.currentIndex !== this.currentTrackIndex &&
+                        metrics.currentIndex >= 0 &&
+                        metrics.currentIndex < this.currentPlaylist.length) {
+                        const newTrack = this.currentPlaylist[metrics.currentIndex];
+                        if (newTrack) {
+                            this.currentTrackIndex = metrics.currentIndex;
+                            this.trackEndHandled = false;
+                            this.musicStore.setCurrentTrack(newTrack);
+                            this.mediaPlayer.updateMediaInfo(newTrack.title, newTrack.artist, undefined, 'music', newTrack.album);
+                        }
+                    }
                     if (current !== undefined && total !== undefined) {
                         this.mediaPlayer.updateProgress(current, total);
-                        const reachedEnd = total > 0 && current >= total - 2;
-                        if (reachedEnd) {
+                        const reachedEnd = total > 0 && current >= total - 0.5;
+                        if (reachedEnd && !this.trackEndHandled) {
+                            this.trackEndHandled = true;
                             const fullyStopped = this.handlePlaybackEnded();
                             if (fullyStopped) {
                                 return;
@@ -242,24 +267,17 @@ export class PlaybackManager {
                     if (this.currentType === 'video' && metrics.paused !== undefined) {
                         this.mediaPlayer.setPlayState(!metrics.paused);
                     }
-                    if (this.currentType === 'music' &&
-                        typeof metrics.currentIndex === 'number' &&
-                        metrics.currentIndex !== this.currentTrackIndex &&
-                        metrics.currentIndex >= 0 &&
-                        metrics.currentIndex < this.currentPlaylist.length) {
-                        const newTrack = this.currentPlaylist[metrics.currentIndex];
-                        if (newTrack) {
-                            this.currentTrackIndex = metrics.currentIndex;
-                            this.musicStore.setCurrentTrack(newTrack);
-                            this.mediaPlayer.updateMediaInfo(newTrack.title, newTrack.artist, undefined, 'music', newTrack.album);
-                        }
-                    }
                 }
             }
             catch (error) {
                 console.warn(error);
             }
-            this.pollingIntervalId = window.setTimeout(executePollTick, 1000);
+            finally {
+                isPollingTickActive = false;
+            }
+            if (this.currentType !== 'none') {
+                this.pollingIntervalId = window.setTimeout(executePollTick, 1000);
+            }
         };
         this.pollingIntervalId = window.setTimeout(executePollTick, 600);
     }

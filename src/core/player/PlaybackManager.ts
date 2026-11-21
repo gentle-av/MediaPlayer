@@ -17,6 +17,7 @@ export class PlaybackManager {
   private currentPlaylist: Metadata[] = [];
   private currentTrackIndex = -1;
   private isAdvancing = false;
+  private trackEndHandled = false;
   private readonly musicApiClient: MusicApiClient;
   private readonly videoApiClient: VideoApiClient;
 
@@ -69,6 +70,7 @@ export class PlaybackManager {
     this.stopCurrentPlayback();
     this.currentType = 'video';
     this.currentVideoPath = videoItem.path;
+    this.trackEndHandled = false;
     this.mediaPlayer.setVisibility(true);
     this.mediaPlayer.updateMediaInfo(
     videoItem.name,
@@ -85,6 +87,7 @@ export class PlaybackManager {
   track: Metadata,
   playlistContext: Metadata[] = [],
   ): Promise<void> {
+    this.trackEndHandled = false;
     if (
     playlistContext.length === 0 &&
     this.currentType === 'music' &&
@@ -253,6 +256,7 @@ export class PlaybackManager {
     this.currentType = 'none';
     this.currentVideoPath = '';
     this.isAudioPaused = false;
+    this.trackEndHandled = false;
     this.mediaPlayer.setVisibility(false);
   }
 
@@ -279,32 +283,26 @@ export class PlaybackManager {
       clearTimeout(this.pollingIntervalId);
       this.pollingIntervalId = null;
     }
+    let isPollingTickActive = false;
     const executePollTick = async () => {
       if (this.currentType === 'none') {
         return;
       }
+      if (isPollingTickActive) {
+        this.pollingIntervalId = window.setTimeout(executePollTick, 1000);
+        return;
+      }
+      isPollingTickActive = true;
       try {
+        const activeType = this.currentType;
         const responseData =
-        this.currentType === 'video'
+        activeType === 'video'
         ? await this.videoApiClient.getVideoStatus(targetPath)
         : await this.musicApiClient.getPlaybackState();
-        if (responseData) {
+        if (responseData && (this.currentType as PlaybackType) !== 'none') {
           const metrics = responseData.data || responseData;
           const current = metrics.currentTime;
           const total = metrics.duration;
-          if (current !== undefined && total !== undefined) {
-            this.mediaPlayer.updateProgress(current, total);
-            const reachedEnd = total > 0 && current >= total - 2;
-            if (reachedEnd) {
-              const fullyStopped = this.handlePlaybackEnded();
-              if (fullyStopped) {
-                return;
-              }
-            }
-          }
-          if (this.currentType === 'video' && metrics.paused !== undefined) {
-            this.mediaPlayer.setPlayState(!metrics.paused);
-          }
           if (
           this.currentType === 'music' &&
           typeof metrics.currentIndex === 'number' &&
@@ -315,6 +313,7 @@ export class PlaybackManager {
             const newTrack = this.currentPlaylist[metrics.currentIndex];
             if (newTrack) {
               this.currentTrackIndex = metrics.currentIndex;
+              this.trackEndHandled = false;
               this.musicStore.setCurrentTrack(newTrack);
               this.mediaPlayer.updateMediaInfo(
               newTrack.title,
@@ -325,11 +324,29 @@ export class PlaybackManager {
               );
             }
           }
+          if (current !== undefined && total !== undefined) {
+            this.mediaPlayer.updateProgress(current, total);
+            const reachedEnd = total > 0 && current >= total - 0.5;
+            if (reachedEnd && !this.trackEndHandled) {
+              this.trackEndHandled = true;
+              const fullyStopped = this.handlePlaybackEnded();
+              if (fullyStopped) {
+                return;
+              }
+            }
+          }
+          if (this.currentType === 'video' && metrics.paused !== undefined) {
+            this.mediaPlayer.setPlayState(!metrics.paused);
+          }
         }
       } catch (error) {
         console.warn(error);
+      } finally {
+        isPollingTickActive = false;
       }
-      this.pollingIntervalId = window.setTimeout(executePollTick, 1000);
+      if ((this.currentType as PlaybackType) !== 'none') {
+        this.pollingIntervalId = window.setTimeout(executePollTick, 1000);
+      }
     };
     this.pollingIntervalId = window.setTimeout(executePollTick, 600);
   }
