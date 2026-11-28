@@ -90,7 +90,13 @@ export class VideoContentContainer {
                             const confirmDelete = await this.confirmModal.show('Подтверждение удаления', `Вы уверены, что хотите удалить "${item.name}"?`, true);
                             if (confirmDelete) {
                                 await this.videoStore.removeFileSystemItem(item.path, item.isDirectory);
-                                await this.render(targetElement);
+                                if (this.videoStore.getCurrentPath() !== '/mnt/video' &&
+                                    this.videoStore.getItems().length === 0) {
+                                    UiStateStore.getInstance().setCurrentPath('/mnt/video');
+                                }
+                                else {
+                                    await this.render(targetElement);
+                                }
                             }
                         },
                     },

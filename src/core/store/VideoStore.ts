@@ -3,6 +3,7 @@ import { VideoApiClient } from '../api/VideoApiClient.js';
 import { VideoLibrary } from '../entities/video/VideoLibrary.js';
 
 export class VideoStore {
+
   private currentLibrary: VideoLibrary | null = null;
   private currentPath: string = '/mnt/video';
   private listeners: (() => void)[] = [];
@@ -24,7 +25,7 @@ export class VideoStore {
       this.currentPath = path;
     }
     this.currentLibrary = await this.videoApiClient.listVideos(
-      this.currentPath,
+    this.currentPath,
     );
     this.notifyListeners();
   }
@@ -73,7 +74,7 @@ export class VideoStore {
   search(term: string): VideoItem[] {
     if (!this.currentLibrary) return [];
     return this.currentLibrary.items.filter((item) =>
-      item.name.toLowerCase().includes(term.toLowerCase()),
+    item.name.toLowerCase().includes(term.toLowerCase()),
     );
   }
 
@@ -89,8 +90,8 @@ export class VideoStore {
   }
 
   async removeFileSystemItem(
-    itemPath: string,
-    isDirectoryItem: boolean,
+  itemPath: string,
+  isDirectoryItem: boolean,
   ): Promise<void> {
     if (isDirectoryItem) {
       await this.videoApiClient.deleteDirectory(itemPath);
