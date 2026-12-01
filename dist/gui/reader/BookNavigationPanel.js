@@ -61,6 +61,24 @@ export class BookNavigationPanel {
         }
         this.panelElement = null;
     }
+    findPageIndexForTocItem(item) {
+        if (this.pages.length === 0)
+            return 0;
+        for (let i = 0; i < this.pages.length; i++) {
+            if (this.pages[i].chapterOffsets.includes(item.charOffset)) {
+                return i;
+            }
+        }
+        const normalizedTitle = item.title.trim().toLowerCase();
+        if (normalizedTitle) {
+            for (let i = 0; i < this.pages.length; i++) {
+                if (this.pages[i].chapterTitles.includes(normalizedTitle)) {
+                    return i;
+                }
+            }
+        }
+        return this.findPageIndexByOffset(item.charOffset);
+    }
     findPageIndexByOffset(charOffset) {
         if (this.pages.length === 0)
             return 0;
@@ -111,7 +129,7 @@ export class BookNavigationPanel {
                 return;
             }
             filtered.forEach((item) => {
-                const targetPage = this.findPageIndexByOffset(item.charOffset);
+                const targetPage = this.findPageIndexForTocItem(item);
                 const row = document.createElement('div');
                 row.className = 'book-nav-item';
                 if (targetPage === currentPageIndex) {
