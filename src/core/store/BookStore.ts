@@ -5,6 +5,7 @@ import {
   BookEntry,
   AuthorInfo,
   BookScanStatus,
+  BookTocItem,
 } from '../api/BookApiClient.js';
 import { BookLibrary } from '../entities/book/BookLibrary.js';
 
@@ -24,6 +25,10 @@ export class BookStore {
     return () => {
       this.listeners = this.listeners.filter((l) => l !== listener);
     };
+  }
+
+  async getBookToc(path: string): Promise<BookTocItem[]> {
+    return await this.bookApiClient.getBookToc(path);
   }
 
   async loadLibrary(path?: string): Promise<void> {

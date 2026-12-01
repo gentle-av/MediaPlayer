@@ -10,6 +10,20 @@ export class BookApiClient extends BaseApiClient {
         });
         return response.data;
     }
+    async getBookToc(path) {
+        try {
+            const response = await this.request(`api/books/toc?path=${encodeURIComponent(path)}`, {
+                method: 'GET',
+            });
+            if (!response.data?.success)
+                return [];
+            return response.data.toc ?? [];
+        }
+        catch (error) {
+            console.error('[BookApiClient] getBookToc failed:', error);
+            return [];
+        }
+    }
     async getBookmarks(bookPath) {
         const response = await this.request(`api/bookmarks?bookPath=${encodeURIComponent(bookPath)}`, { method: 'GET' });
         return response.data;

@@ -13,6 +13,9 @@ export class BookStore {
             this.listeners = this.listeners.filter((l) => l !== listener);
         };
     }
+    async getBookToc(path) {
+        return await this.bookApiClient.getBookToc(path);
+    }
     async loadLibrary(path) {
         if (path) {
             this.currentPath = path;

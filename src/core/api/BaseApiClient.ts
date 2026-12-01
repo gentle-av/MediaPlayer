@@ -7,6 +7,7 @@ export interface ApiResponse<T> {
 }
 
 export class BaseApiClient<T> {
+
   protected readonly baseUrl: string;
 
   constructor(protected readonly endpoint: string = '') {
@@ -29,8 +30,8 @@ export class BaseApiClient<T> {
   }
 
   public async update(
-    id: string | number,
-    entity: Partial<T>,
+  id: string | number,
+  entity: Partial<T>,
   ): Promise<ApiResponse<T>> {
     return this.request<T>(`${this.endpoint}/${id}`, {
       method: 'PUT',
@@ -39,7 +40,7 @@ export class BaseApiClient<T> {
   }
 
   public async delete(
-    id: string | number,
+  id: string | number,
   ): Promise<ApiResponse<{ success: boolean }>> {
     return this.request<{ success: boolean }>(`${this.endpoint}/${id}`, {
       method: 'DELETE',
@@ -55,8 +56,8 @@ export class BaseApiClient<T> {
   }
 
   protected async request<R>(
-    path: string,
-    options: RequestInit = {},
+  path: string,
+  options: RequestInit = {},
   ): Promise<ApiResponse<R>> {
     const url = this.buildUrl(path);
     const headers = new Headers(options.headers);

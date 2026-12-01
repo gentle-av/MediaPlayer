@@ -18,6 +18,13 @@ export interface BookEntry {
   has_cover: boolean;
 }
 
+export interface BookTocItem {
+  index: number;
+  depth: number;
+  title: string;
+  charOffset: number;
+}
+
 export interface AuthorInfo {
   name: string;
   full_name: string;
@@ -59,6 +66,22 @@ export class BookApiClient extends BaseApiClient<unknown> {
       method: 'GET'
     });
     return response.data;
+  }
+
+  public async getBookToc(path: string): Promise<BookTocItem[]> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        toc: BookTocItem[];
+      }>(`api/books/toc?path=${encodeURIComponent(path)}`, {
+        method: 'GET',
+      });
+      if (!response.data?.success) return [];
+      return response.data.toc ?? [];
+    } catch (error) {
+      console.error('[BookApiClient] getBookToc failed:', error);
+      return [];
+    }
   }
 
   public async getBookmarks(bookPath: string): Promise<{ success: boolean; bookmarks: BookmarkEntry[] }> {
