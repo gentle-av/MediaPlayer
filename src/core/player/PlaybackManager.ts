@@ -303,24 +303,46 @@ export class PlaybackManager {
           const metrics = responseData.data || responseData;
           const current = metrics.currentTime;
           const total = metrics.duration;
-          if (
-          this.currentType === 'music' &&
-          typeof metrics.currentIndex === 'number' &&
-          metrics.currentIndex !== this.currentTrackIndex &&
-          metrics.currentIndex >= 0 &&
-          metrics.currentIndex < this.currentPlaylist.length
-          ) {
-            const newTrack = this.currentPlaylist[metrics.currentIndex];
-            if (newTrack) {
-              this.currentTrackIndex = metrics.currentIndex;
+          if (this.currentType === 'music') {
+            let nextTrack: Metadata | undefined;
+            let nextIndex = -1;
+            const rawTrackPath =
+            metrics.currentTrackPath ||
+            metrics.currentTrack ||
+            responseData.currentTrackPath ||
+            responseData.currentTrack;
+            if (typeof rawTrackPath === 'string' && rawTrackPath.length > 0) {
+              const norm = (p: string) =>
+              p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+              const targetNorm = norm(rawTrackPath);
+              const foundIdx = this.currentPlaylist.findIndex(
+              (t) => norm(t.filePath) === targetNorm,
+              );
+              if (foundIdx >= 0 && foundIdx !== this.currentTrackIndex) {
+                nextIndex = foundIdx;
+                nextTrack = this.currentPlaylist[foundIdx];
+              }
+            }
+            if (
+            !nextTrack &&
+            typeof metrics.currentIndex === 'number' &&
+            metrics.currentIndex !== this.currentTrackIndex &&
+            metrics.currentIndex >= 0 &&
+            metrics.currentIndex < this.currentPlaylist.length
+            ) {
+              nextIndex = metrics.currentIndex;
+              nextTrack = this.currentPlaylist[metrics.currentIndex];
+            }
+            if (nextTrack && nextIndex >= 0) {
+              this.currentTrackIndex = nextIndex;
               this.trackEndHandled = false;
-              this.musicStore.setCurrentTrack(newTrack);
+              this.musicStore.setCurrentTrack(nextTrack);
               this.mediaPlayer.updateMediaInfo(
-              newTrack.title,
-              newTrack.artist,
+              nextTrack.title,
+              nextTrack.artist,
               undefined,
               'music',
-              newTrack.album,
+              nextTrack.album,
               );
             }
           }
