@@ -7,16 +7,24 @@ import { AlbumImageSafetyProvider } from './AlbumImageSafetyProvider.js';
 import { AlbumDeleteConfirmModal } from '../modals/AlbumDeleteConfirmModal.js';
 
 export class AlbumCard {
+
   private readonly uniqueCardUid: string;
 
   constructor(
-    private readonly albumName: string,
-    private readonly artistName: string,
-    private readonly albumTracks: Metadata[],
-    private readonly playbackManager: PlaybackManager,
-    private readonly musicStore: MusicStore,
-    private readonly playlistStore: PlaylistStore,
-    private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
+
+  private readonly albumName: string,
+
+  private readonly artistName: string,
+
+  private readonly albumTracks: Metadata[],
+
+  private readonly playbackManager: PlaybackManager,
+
+  private readonly musicStore: MusicStore,
+
+  private readonly playlistStore: PlaylistStore,
+
+  private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
   ) {
     const rawUidString = `${this.artistName}_${this.albumName}`;
     const encodedHash = window.btoa(encodeURIComponent(rawUidString));
@@ -51,19 +59,35 @@ export class AlbumCard {
       const imgElement = document.createElement('img');
       imgElement.alt = this.albumName;
       imgElement.className = 'album-card-dynamic-img';
-      AlbumImageSafetyProvider.getSafeArtUrl(
+      artContainer.appendChild(imgElement);
+      const loadArt = () => {
+        AlbumImageSafetyProvider.getSafeArtUrl(
         this.musicStore,
         this.albumName,
         this.artistName,
         this.uniqueCardUid,
-      ).then((safeObjectUrl) => {
-        if (safeObjectUrl) {
-          imgElement.src = safeObjectUrl;
-          placeholderIcon.classList.add('hidden-placeholder');
-          imgElement.classList.add('visible-img');
-        }
-      });
-      artContainer.appendChild(imgElement);
+        ).then((safeObjectUrl) => {
+          if (safeObjectUrl) {
+            imgElement.src = safeObjectUrl;
+            placeholderIcon.classList.add('hidden-placeholder');
+            imgElement.classList.add('visible-img');
+          }
+        });
+      };
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+        (entries, obs) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            obs.disconnect();
+            loadArt();
+          }
+        },
+        { rootMargin: '200px' },
+        );
+        observer.observe(cardElement);
+      } else {
+        loadArt();
+      }
     }
     const infoContainer = document.createElement('div');
     infoContainer.className = 'album-card-info';
@@ -82,13 +106,13 @@ export class AlbumCard {
     cardElement.append(artContainer, infoContainer);
     cardElement.addEventListener('click', () => {
       const modal = new AlbumModal(
-        this.albumName,
-        this.artistName,
-        this.albumTracks,
-        this.playbackManager,
-        this.musicStore,
-        this.playlistStore,
-        this.deleteAlbumModal,
+      this.albumName,
+      this.artistName,
+      this.albumTracks,
+      this.playbackManager,
+      this.musicStore,
+      this.playlistStore,
+      this.deleteAlbumModal,
       );
       modal.open();
     });

@@ -14,7 +14,6 @@ export class Header {
         const controlsSection = document.createElement('div');
         controlsSection.className = 'header-controls-section';
         controlsSection.appendChild(this.createSearch());
-        controlsSection.appendChild(this.createPlaylistButton());
         header.appendChild(controlsSection);
         return header;
     }

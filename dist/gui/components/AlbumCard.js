@@ -41,14 +41,28 @@ export class AlbumCard {
             const imgElement = document.createElement('img');
             imgElement.alt = this.albumName;
             imgElement.className = 'album-card-dynamic-img';
-            AlbumImageSafetyProvider.getSafeArtUrl(this.musicStore, this.albumName, this.artistName, this.uniqueCardUid).then((safeObjectUrl) => {
-                if (safeObjectUrl) {
-                    imgElement.src = safeObjectUrl;
-                    placeholderIcon.classList.add('hidden-placeholder');
-                    imgElement.classList.add('visible-img');
-                }
-            });
             artContainer.appendChild(imgElement);
+            const loadArt = () => {
+                AlbumImageSafetyProvider.getSafeArtUrl(this.musicStore, this.albumName, this.artistName, this.uniqueCardUid).then((safeObjectUrl) => {
+                    if (safeObjectUrl) {
+                        imgElement.src = safeObjectUrl;
+                        placeholderIcon.classList.add('hidden-placeholder');
+                        imgElement.classList.add('visible-img');
+                    }
+                });
+            };
+            if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver((entries, obs) => {
+                    if (entries.some((entry) => entry.isIntersecting)) {
+                        obs.disconnect();
+                        loadArt();
+                    }
+                }, { rootMargin: '200px' });
+                observer.observe(cardElement);
+            }
+            else {
+                loadArt();
+            }
         }
         const infoContainer = document.createElement('div');
         infoContainer.className = 'album-card-info';
