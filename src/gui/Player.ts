@@ -4,6 +4,7 @@ import { PlayerTimeline } from './player/PlayerTimeline.js';
 import { PlayerControls } from './player/PlayerControls.js';
 
 export class Player implements IMediaPlayer {
+
   private playerElement: HTMLElement | null = null;
   private metadata = new PlayerMetadata();
   private timeline = new PlayerTimeline();
@@ -15,6 +16,7 @@ export class Player implements IMediaPlayer {
   private onPreviousTrackCallback: (() => void) | null = null;
   private onSeekCallback: ((seconds: number) => void) | null = null;
   private onToggleFullscreenCallback: (() => void) | null = null;
+  private onOpenPlaylistCallback: (() => void) | null = null;
 
   constructor() {
     this.audioEngine = new Audio();
@@ -31,12 +33,13 @@ export class Player implements IMediaPlayer {
   }
 
   public bindControls(
-    onPlayPause: () => void,
-    onStop: () => void,
-    onNext: () => void,
-    onPrevious: () => void,
-    onSeek?: (seconds: number) => void,
-    onToggleFullscreen?: () => void,
+  onPlayPause: () => void,
+  onStop: () => void,
+  onNext: () => void,
+  onPrevious: () => void,
+  onSeek?: (seconds: number) => void,
+  onToggleFullscreen?: () => void,
+  onOpenPlaylist?: () => void,
   ): void {
     this.onPlayPauseCallback = onPlayPause;
     this.onStopCallback = onStop;
@@ -48,14 +51,17 @@ export class Player implements IMediaPlayer {
     if (onToggleFullscreen) {
       this.onToggleFullscreenCallback = onToggleFullscreen;
     }
+    if (onOpenPlaylist) {
+      this.onOpenPlaylistCallback = onOpenPlaylist;
+    }
   }
 
   public updateMediaInfo(
-    mediaTitle: string,
-    mediaArtist: string,
-    videoPath?: string,
-    playbackType?: 'music' | 'video',
-    albumName?: string,
+  mediaTitle: string,
+  mediaArtist: string,
+  videoPath?: string,
+  playbackType?: 'music' | 'video',
+  albumName?: string,
   ): void {
     this.metadata.update(mediaTitle, mediaArtist, playbackType, albumName);
     this.controls.updateStreamButton(videoPath, playbackType);
@@ -71,16 +77,16 @@ export class Player implements IMediaPlayer {
   }
 
   public playAudio(
-    sourceUrl: string,
-    onPlaybackTick: (elapsed: number, duration: number) => void,
-    onPlaybackEnd: () => void,
+  sourceUrl: string,
+  onPlaybackTick: (elapsed: number, duration: number) => void,
+  onPlaybackEnd: () => void,
   ): void {
     this.audioEngine.src = sourceUrl;
     this.audioEngine.load();
     this.audioEngine.ontimeupdate = () => {
       onPlaybackTick(
-        this.audioEngine.currentTime,
-        this.audioEngine.duration || 0,
+      this.audioEngine.currentTime,
+      this.audioEngine.duration || 0,
       );
     };
     this.audioEngine.onended = () => {
@@ -113,36 +119,41 @@ export class Player implements IMediaPlayer {
       }
     });
     const controlsContainer = this.controls.render(
-      () => {
-        if (this.onPlayPauseCallback) {
-          this.onPlayPauseCallback();
-        }
-      },
-      () => {
-        if (this.onStopCallback) {
-          this.onStopCallback();
-        }
-      },
-      () => {
-        if (this.onNextTrackCallback) {
-          this.onNextTrackCallback();
-        }
-      },
-      () => {
-        if (this.onPreviousTrackCallback) {
-          this.onPreviousTrackCallback();
-        }
-      },
-      (seconds: number) => {
-        if (this.onSeekCallback) {
-          this.onSeekCallback(seconds);
-        }
-      },
-      () => {
-        if (this.onToggleFullscreenCallback) {
-          this.onToggleFullscreenCallback();
-        }
-      },
+    () => {
+      if (this.onPlayPauseCallback) {
+        this.onPlayPauseCallback();
+      }
+    },
+    () => {
+      if (this.onStopCallback) {
+        this.onStopCallback();
+      }
+    },
+    () => {
+      if (this.onNextTrackCallback) {
+        this.onNextTrackCallback();
+      }
+    },
+    () => {
+      if (this.onPreviousTrackCallback) {
+        this.onPreviousTrackCallback();
+      }
+    },
+    (seconds: number) => {
+      if (this.onSeekCallback) {
+        this.onSeekCallback(seconds);
+      }
+    },
+    () => {
+      if (this.onToggleFullscreenCallback) {
+        this.onToggleFullscreenCallback();
+      }
+    },
+    () => {
+      if (this.onOpenPlaylistCallback) {
+        this.onOpenPlaylistCallback();
+      }
+    },
     );
     contentWrapperElement.append(metadataContainer, timelineContainer, controlsContainer);
     rootPlayerElement.appendChild(contentWrapperElement);

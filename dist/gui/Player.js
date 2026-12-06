@@ -13,6 +13,7 @@ export class Player {
         this.onPreviousTrackCallback = null;
         this.onSeekCallback = null;
         this.onToggleFullscreenCallback = null;
+        this.onOpenPlaylistCallback = null;
         this.audioEngine = new Audio();
     }
     setVisibility(isVisible) {
@@ -25,7 +26,7 @@ export class Player {
             }
         }
     }
-    bindControls(onPlayPause, onStop, onNext, onPrevious, onSeek, onToggleFullscreen) {
+    bindControls(onPlayPause, onStop, onNext, onPrevious, onSeek, onToggleFullscreen, onOpenPlaylist) {
         this.onPlayPauseCallback = onPlayPause;
         this.onStopCallback = onStop;
         this.onNextTrackCallback = onNext;
@@ -35,6 +36,9 @@ export class Player {
         }
         if (onToggleFullscreen) {
             this.onToggleFullscreenCallback = onToggleFullscreen;
+        }
+        if (onOpenPlaylist) {
+            this.onOpenPlaylistCallback = onOpenPlaylist;
         }
     }
     updateMediaInfo(mediaTitle, mediaArtist, videoPath, playbackType, albumName) {
@@ -104,6 +108,10 @@ export class Player {
         }, () => {
             if (this.onToggleFullscreenCallback) {
                 this.onToggleFullscreenCallback();
+            }
+        }, () => {
+            if (this.onOpenPlaylistCallback) {
+                this.onOpenPlaylistCallback();
             }
         });
         contentWrapperElement.append(metadataContainer, timelineContainer, controlsContainer);

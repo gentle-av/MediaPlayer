@@ -17,6 +17,8 @@ import { TvPlaybackManager } from './managers/TvPlaybackManager.js';
 import { AudioOutputManager } from './managers/AudioOutputManager.js';
 import { PlaylistClearConfirmModal } from './modals/PlaylistClearConfirmModal.js';
 import { AlbumDeleteConfirmModal } from './modals/AlbumDeleteConfirmModal.js';
+import { PlaylistModal } from './modals/PlaylistModal.js';
+import { ToastService } from './components/ToastService.js';
 
 export class MainFrame {
 
@@ -265,6 +267,29 @@ export class MainFrame {
     },
     () => {
       this.playbackManager.toggleFullscreen();
+    },
+    () => {
+      const activeName = this.playlistStore.getActivePlaylistName();
+      if (!activeName) {
+        ToastService.getInstance().show('Нет активного плейлиста', 'info');
+        return;
+      }
+      if (!this.playlistStore.getPlaylist(activeName)) {
+        try {
+          this.playlistStore.createPlaylist(activeName);
+        } catch (e) {
+          console.warn(e);
+        }
+      }
+      const currentTracks = this.playlistStore.getPlaylistTracks(activeName);
+      const modal = new PlaylistModal(
+      currentTracks,
+      this.playbackManager,
+      this.playlistStore,
+      this.musicStore,
+      this.clearModal,
+      );
+      modal.open();
     },
     );
   }

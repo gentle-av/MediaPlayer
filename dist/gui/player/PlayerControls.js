@@ -9,6 +9,7 @@ export class PlayerControls {
         this.audioTrackMenu = new AudioTrackMenu();
         this.subtitleMenu = new SubtitleMenu();
         this.activeVideoPath = '';
+        this.playlistButton = null;
     }
     setPlayState(isPlaying) {
         if (!this.playButtonIcon) {
@@ -44,29 +45,34 @@ export class PlayerControls {
         this.playButtonIcon.appendChild(vectorRoot);
     }
     updateStreamButton(videoPath, playbackType) {
-        const shouldShow = playbackType === 'video' || !!videoPath;
-        if (shouldShow) {
+        const isVideo = playbackType === 'video' || !!videoPath;
+        const isMusic = playbackType === 'music';
+        if (isVideo) {
             this.activeVideoPath = videoPath || '';
         }
         else {
             this.activeVideoPath = '';
         }
         if (this.audioStreamButton) {
-            this.audioStreamButton.classList.toggle('visible', shouldShow);
+            this.audioStreamButton.classList.toggle('visible', isVideo);
         }
         if (this.subtitleButton) {
-            this.subtitleButton.classList.toggle('visible', shouldShow);
+            this.subtitleButton.classList.toggle('visible', isVideo);
         }
         if (this.fullscreenButton) {
-            this.fullscreenButton.classList.toggle('visible', shouldShow);
+            this.fullscreenButton.classList.toggle('visible', isVideo);
+        }
+        if (this.playlistButton) {
+            this.playlistButton.classList.toggle('visible', isMusic);
         }
     }
-    render(onPlayPause, onStop, onNext, onPrevious, onSeek, onToggleFullscreen) {
+    render(onPlayPause, onStop, onNext, onPrevious, onSeek, onToggleFullscreen, onOpenPlaylist) {
         const controlsContainer = document.createElement('div');
         controlsContainer.className = 'universal-bottom-player-controls';
         this.audioStreamButton = this.createAudioStreamButton();
         this.subtitleButton = this.createSubtitleButton();
         this.fullscreenButton = this.createFullscreenButton(onToggleFullscreen);
+        this.playlistButton = this.createPlaylistButton(onOpenPlaylist);
         const skipBackwardBtn = this.createControlButton('polygon', { points: '19 20 9 12 19 4 19 20', fill: 'currentColor' }, 'line', {
             x1: '5',
             y1: '19',
@@ -112,8 +118,22 @@ export class PlayerControls {
         skipForwardBtn.addEventListener('click', () => {
             onNext();
         });
-        controlsContainer.append(this.audioStreamButton, this.subtitleButton, this.fullscreenButton, skipBackwardBtn, standardPlayBtn, stopBtn, skipForwardBtn);
+        controlsContainer.append(this.audioStreamButton, this.subtitleButton, this.fullscreenButton, this.playlistButton, skipBackwardBtn, standardPlayBtn, stopBtn, skipForwardBtn);
         return controlsContainer;
+    }
+    createPlaylistButton(onOpenPlaylist) {
+        const btn = document.createElement('button');
+        btn.className = 'universal-bottom-player-btn playlist-btn';
+        btn.title = 'Текущий плейлист';
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>`;
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (onOpenPlaylist) {
+                onOpenPlaylist();
+            }
+        });
+        return btn;
     }
     createAudioStreamButton() {
         const streamButton = document.createElement('button');

@@ -17,24 +17,31 @@
   transition: transform 0.3s ease;
   transform: translateY(0);
 }
+
 .universal-bottom-player.visible {
   display: flex !important;
 }
+
 .universal-bottom-player.hidden {
   transform: translateY(100%);
 }
+
 .universal-bottom-player.active {
   transform: translateY(0);
 }
+
 .universal-bottom-player.minimized {
   transform: translateY(calc(100% - 60px));
 }
+
 .universal-bottom-player.minimized .universal-bottom-player-content {
   display: none;
 }
+
 .universal-bottom-player.minimized .universal-bottom-player-minimize-bar {
   display: flex;
 }
+
 .universal-bottom-player-minimize-bar {
   position: absolute;
   top: -30px;
@@ -53,10 +60,12 @@
   color: var(--fg3);
   z-index: 1001;
 }
+
 .universal-bottom-player-minimize-bar:hover {
   color: var(--yellow);
   background: var(--bg3);
 }
+
 .universal-bottom-player-content {
   display: flex;
   align-items: center;
@@ -66,6 +75,7 @@
   gap: 20px;
   width: 100%;
 }
+
 .universal-bottom-player-info {
   flex: 0 1 300px;
   min-width: 150px;
@@ -74,6 +84,7 @@
   gap: 15px;
   overflow: hidden;
 }
+
 .universal-bottom-player-preview {
   width: 50px;
   height: 50px;
@@ -85,19 +96,23 @@
   align-items: center;
   justify-content: center;
 }
+
 .universal-bottom-player-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
 .universal-bottom-player-preview i {
   font-size: 24px;
   color: var(--yellow);
 }
+
 .universal-bottom-player-track-info {
   flex: 1;
   min-width: 0;
 }
+
 .universal-bottom-player-track-name {
   font-size: 0.95rem;
   font-weight: 500;
@@ -106,10 +121,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .universal-bottom-player-track-artist {
   font-size: 0.8rem;
   color: var(--yellow);
 }
+
 .universal-bottom-player-track-path {
   font-size: 0.7rem;
   color: var(--fg4);
@@ -119,11 +136,13 @@
   margin-top: 2px;
   font-family: monospace;
 }
+
 .universal-bottom-player-track-count {
   font-size: 0.7rem;
   color: var(--fg3);
   margin-top: 2px;
 }
+
 .universal-bottom-player-progress {
   flex: 1;
   min-width: 150px;
@@ -131,12 +150,14 @@
   box-sizing: border-box;
   margin: 0;
 }
+
 .universal-bottom-player-progress-bar-container {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 4px;
 }
+
 .universal-bottom-player-progress-bar {
   flex: 1;
   height: 4px;
@@ -145,6 +166,7 @@
   cursor: pointer;
   position: relative;
 }
+
 .universal-bottom-player-progress-fill {
   height: 100%;
   background: var(--yellow);
@@ -160,12 +182,14 @@
   min-width: 45px;
   text-align: center;
 }
+
 .universal-bottom-player-controls {
   display: flex;
   gap: 12px;
   align-items: center;
   flex-shrink: 0;
 }
+
 .universal-bottom-player-btn {
   background: var(--bg2);
   border: 1px solid var(--bg3);
@@ -179,19 +203,23 @@
   justify-content: center;
   transition: all 0.2s ease;
 }
+
 .universal-bottom-player-btn:hover {
   background: var(--yellow);
   color: var(--bg0);
   transform: scale(1.05);
 }
+
 .universal-bottom-player-play {
   background: var(--yellow);
   color: var(--bg0);
 }
+
 .universal-bottom-player-play:hover {
   background: var(--orange);
   transform: scale(1.1);
 }
+
 .universal-bottom-player-settings {
   margin-top: 12px;
   padding-top: 12px;
@@ -203,12 +231,14 @@
     padding-top 0.3s ease;
   max-height: 100px;
 }
+
 .universal-bottom-player-settings.collapsed {
   max-height: 0;
   margin-top: 0;
   padding-top: 0;
   border-top: none;
 }
+
 .universal-bottom-player-volume-row {
   display: flex;
   align-items: center;
@@ -216,6 +246,7 @@
   gap: 30px;
   flex-wrap: wrap;
 }
+
 .universal-bottom-player-volume-controls {
   display: flex;
   align-items: center;
@@ -223,6 +254,7 @@
   flex: 2;
   min-width: 250px;
 }
+
 .universal-bottom-player-volume-btn {
   background: var(--bg2);
   border: 1px solid var(--bg3);
@@ -237,12 +269,14 @@
   transition: all 0.2s ease;
   font-size: 0.9rem;
 }
+
 .universal-bottom-player-volume-btn:hover {
   background: var(--bg3);
   border-color: var(--yellow);
   color: var(--yellow);
   transform: scale(1.05);
 }
+
 .universal-bottom-player-volume-slider-container {
   flex: 1;
   position: relative;
@@ -250,6 +284,7 @@
   display: flex;
   align-items: center;
 }
+
 .universal-bottom-player-volume-slider {
   width: 100%;
   height: 4px;
@@ -258,12 +293,14 @@
   cursor: pointer;
   position: relative;
 }
+
 .universal-bottom-player-volume-fill {
   width: 50%;
   height: 100%;
   border-radius: 4px;
   transition: background 0.1s ease;
 }
+
 .universal-bottom-player-volume-range {
   position: absolute;
   top: 0;
@@ -274,6 +311,7 @@
   cursor: pointer;
   margin: 0;
 }
+
 .universal-bottom-player-volume-value {
   font-size: 0.85rem;
   font-weight: 600;
@@ -285,6 +323,7 @@
   padding: 6px 12px;
   border-radius: 32px;
 }
+
 .universal-bottom-player-output-section {
   display: flex;
   align-items: center;
@@ -296,6 +335,7 @@
   border-radius: 40px;
   border: 1px solid var(--bg3);
 }
+
 .universal-bottom-player-output-label {
   font-size: 0.75rem;
   color: var(--fg3);
@@ -305,9 +345,11 @@
   white-space: nowrap;
   line-height: 1;
 }
+
 .universal-bottom-player-output-label i {
   font-size: 0.7rem;
 }
+
 .universal-bottom-player-output-btn {
   padding: 6px 14px;
   border-radius: 32px;
@@ -324,36 +366,44 @@
   line-height: 1;
   vertical-align: middle;
 }
+
 .universal-bottom-player-output-btn i {
   font-size: 0.85rem;
   line-height: 1;
 }
+
 .universal-bottom-player-output-btn span {
   line-height: 1;
 }
+
 .universal-bottom-player-output-btn:hover {
   transform: translateY(-2px);
   border-color: var(--yellow);
   color: var(--yellow);
 }
+
 .universal-bottom-player-output-btn.active {
   background: var(--yellow);
   border-color: var(--yellow);
   color: var(--bg0);
 }
+
 .universal-bottom-player-settings-toggle {
   background: var(--bg2);
   transition: all 0.2s ease;
 }
+
 .universal-bottom-player-settings-toggle:hover {
   background: var(--bg3);
   border-color: var(--yellow);
   color: var(--yellow);
   transform: scale(1.05);
 }
+
 .universal-bottom-player-settings-toggle i {
   transition: transform 0.3s ease;
 }
+
 .universal-bottom-player-settings-toggle.collapsed i {
   transform: rotate(180deg);
 }
@@ -361,12 +411,15 @@
   .universal-bottom-player {
     flex-wrap: wrap;
   }
+
   .universal-bottom-player-content {
     flex-wrap: wrap;
   }
+
   .universal-bottom-player-info {
     flex: 0 0 auto;
   }
+
   .universal-bottom-player-progress {
     flex: 1 1 100%;
     width: 100%;
@@ -375,6 +428,7 @@
     margin-top: 10px;
     padding: 0;
   }
+
   .universal-bottom-player-controls {
     flex-shrink: 0;
   }
@@ -385,26 +439,32 @@
     flex-wrap: wrap;
     gap: 8px;
   }
+
   .universal-bottom-player-info {
     flex: 1;
     min-width: 180px;
   }
+
   .universal-bottom-player-preview {
     width: 36px;
     height: 36px;
   }
+
   .universal-bottom-player-track-name {
     font-size: 0.85rem;
   }
+
   .universal-bottom-player-controls {
     flex: 0;
     width: auto;
     gap: 8px;
   }
+
   .universal-bottom-player-progress {
     flex: 2;
     min-width: 150px;
   }
+
   .universal-bottom-player-volume-row {
     flex-direction: row;
     flex-wrap: wrap;
@@ -428,12 +488,14 @@
     padding-right: max(20px, env(safe-area-inset-right));
   }
 }
+
 .app-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
 }
+
 .body-wrapper {
   display: flex;
   flex-direction: column;
@@ -441,6 +503,7 @@
   overflow: hidden;
   min-height: 0;
 }
+
 .main-content {
   display: flex;
   flex-direction: row;
@@ -448,6 +511,7 @@
   overflow: hidden;
   min-height: 0;
 }
+
 .content-area {
   outline: none;
   flex: 1;
@@ -457,6 +521,7 @@
   min-height: 0;
   background: var(--bg0);
 }
+
 .universal-bottom-player {
   flex-shrink: 0;
   display: none;
@@ -467,13 +532,24 @@
   box-sizing: border-box;
   min-height: 80px;
 }
+
 .universal-bottom-player.visible {
   display: flex;
   flex-direction: column;
 }
+
 .fullscreen-btn {
   display: none;
 }
+
 .fullscreen-btn.visible {
+  display: flex;
+}
+
+.playlist-btn {
+  display: none;
+}
+
+.playlist-btn.visible {
   display: flex;
 }

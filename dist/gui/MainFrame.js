@@ -6,6 +6,8 @@ import { MusicContentContainer } from './containers/MusicContentContainer.js';
 import { BooksContentContainer } from './containers/BooksContentContainer.js';
 import { ComponentFactory } from './components/ComponentFactory.js';
 import { UiStateStore } from '../core/store/UiStateStore.js';
+import { PlaylistModal } from './modals/PlaylistModal.js';
+import { ToastService } from './components/ToastService.js';
 export class MainFrame {
     constructor(musicStore, videoStore, bookStore, playlistStore, playbackManager, player, tvPlaybackManager, audioOutputManager, clearModal, deleteAlbumModal) {
         this.musicStore = musicStore;
@@ -195,6 +197,23 @@ export class MainFrame {
             this.playbackManager.seek(seconds);
         }, () => {
             this.playbackManager.toggleFullscreen();
+        }, () => {
+            const activeName = this.playlistStore.getActivePlaylistName();
+            if (!activeName) {
+                ToastService.getInstance().show('Нет активного плейлиста', 'info');
+                return;
+            }
+            if (!this.playlistStore.getPlaylist(activeName)) {
+                try {
+                    this.playlistStore.createPlaylist(activeName);
+                }
+                catch (e) {
+                    console.warn(e);
+                }
+            }
+            const currentTracks = this.playlistStore.getPlaylistTracks(activeName);
+            const modal = new PlaylistModal(currentTracks, this.playbackManager, this.playlistStore, this.musicStore, this.clearModal);
+            modal.open();
         });
     }
     bindHeaderEvents(containerElement) {
