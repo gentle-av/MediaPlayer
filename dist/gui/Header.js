@@ -7,43 +7,16 @@ export class Header {
         this.musicStore = musicStore;
         this.playlistStore = playlistStore;
         this.playbackManager = playbackManager;
-        this.pageTitleElement = null;
-        this.titleIconElement = null;
     }
     render() {
         const header = document.createElement('header');
         header.className = 'app-header';
-        const titleSection = document.createElement('div');
-        titleSection.className = 'header-title-section';
-        this.pageTitleElement = this.createPageTitle();
-        titleSection.appendChild(this.pageTitleElement);
-        header.appendChild(titleSection);
         const controlsSection = document.createElement('div');
         controlsSection.className = 'header-controls-section';
         controlsSection.appendChild(this.createSearch());
         controlsSection.appendChild(this.createPlaylistButton());
         header.appendChild(controlsSection);
         return header;
-    }
-    setTitleIcon(iconClass) {
-        if (this.titleIconElement) {
-            this.titleIconElement.className = '';
-            this.titleIconElement.className = `fas ${iconClass}`;
-        }
-    }
-    setTitleText(text) {
-        if (this.pageTitleElement) {
-            const icon = this.pageTitleElement.querySelector('i');
-            this.pageTitleElement.innerHTML = '';
-            if (icon) {
-                this.pageTitleElement.appendChild(icon);
-            }
-            this.pageTitleElement.appendChild(document.createTextNode(` ${text}`));
-        }
-    }
-    setTitle(iconClass, text) {
-        this.setTitleIcon(iconClass);
-        this.setTitleText(text);
     }
     togglePlaylistButtonVisibility(isVisible) {
         const playlistBtn = document.getElementById('headerPlaylistBtn');
@@ -84,7 +57,7 @@ export class Header {
         searchWrapper.className = 'search-wrapper';
         const searchBox = document.createElement('div');
         searchBox.id = 'globalSearchBox';
-        const vectorRoot = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const vectorRoot = document.createElementNS('http://w3.org', 'svg');
         vectorRoot.setAttribute('class', 'search-icon');
         vectorRoot.setAttribute('width', '16');
         vectorRoot.setAttribute('height', '16');
@@ -94,11 +67,11 @@ export class Header {
         vectorRoot.setAttribute('stroke-width', '2');
         vectorRoot.setAttribute('stroke-linecap', 'round');
         vectorRoot.setAttribute('stroke-linejoin', 'round');
-        const circleElement = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        const circleElement = document.createElementNS('http://w3.org', 'circle');
         circleElement.setAttribute('cx', '11');
         circleElement.setAttribute('cy', '11');
         circleElement.setAttribute('r', '8');
-        const lineElement = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        const lineElement = document.createElementNS('http://w3.org', 'line');
         lineElement.setAttribute('x1', '21');
         lineElement.setAttribute('y1', '21');
         lineElement.setAttribute('x2', '16.65');
@@ -112,7 +85,7 @@ export class Header {
         searchBox.appendChild(searchInput);
         const clearButton = document.createElement('button');
         clearButton.className = 'search-clear-btn';
-        const closeVector = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const closeVector = document.createElementNS('http://w3.org', 'svg');
         closeVector.setAttribute('width', '14');
         closeVector.setAttribute('height', '14');
         closeVector.setAttribute('viewBox', '0 0 24 24');
@@ -121,12 +94,12 @@ export class Header {
         closeVector.setAttribute('stroke-width', '2');
         closeVector.setAttribute('stroke-linecap', 'round');
         closeVector.setAttribute('stroke-linejoin', 'round');
-        const firstLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        const firstLine = document.createElementNS('http://w3.org', 'line');
         firstLine.setAttribute('x1', '18');
         firstLine.setAttribute('y1', '6');
         firstLine.setAttribute('x2', '6');
         firstLine.setAttribute('y2', '18');
-        const secondLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        const secondLine = document.createElementNS('http://w3.org', 'line');
         secondLine.setAttribute('x1', '6');
         secondLine.setAttribute('y1', '6');
         secondLine.setAttribute('x2', '18');
@@ -136,15 +109,6 @@ export class Header {
         searchBox.appendChild(clearButton);
         searchWrapper.appendChild(searchBox);
         return searchWrapper;
-    }
-    createPageTitle() {
-        const pageTitle = document.createElement('h1');
-        pageTitle.className = 'page-title';
-        this.titleIconElement = document.createElement('i');
-        this.titleIconElement.className = 'fas fa-play';
-        pageTitle.appendChild(this.titleIconElement);
-        pageTitle.appendChild(document.createTextNode(' Video'));
-        return pageTitle;
     }
     createPlaylistButton() {
         const playlistBtn = document.createElement('button');

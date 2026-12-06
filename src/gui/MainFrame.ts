@@ -193,8 +193,6 @@ export class MainFrame {
       settings: { icon: 'fa-cog', text: 'Настройки' },
     };
     const config = tabConfigs[targetTab];
-    this.header.setTitle(config.icon, config.text);
-    this.header.togglePlaylistButtonVisibility(targetTab === 'audio');
     this.currentTab = targetTab;
     await this.updateContent(targetTab);
     UiStateStore.getInstance().setTab(targetTab);

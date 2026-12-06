@@ -7,52 +7,24 @@ import { MusicStore } from '../core/store/MusicStore.js';
 import { ToastService } from './components/ToastService.js';
 
 export class Header {
-  private pageTitleElement: HTMLElement | null = null;
-  private titleIconElement: HTMLElement | null = null;
-
   constructor(
-    private musicStore: MusicStore,
-    private playlistStore: PlaylistStore,
-    private playbackManager: PlaybackManager,
+
+  private musicStore: MusicStore,
+
+  private playlistStore: PlaylistStore,
+
+  private playbackManager: PlaybackManager,
   ) {}
 
   public render(): HTMLElement {
     const header = document.createElement('header');
     header.className = 'app-header';
-    const titleSection = document.createElement('div');
-    titleSection.className = 'header-title-section';
-    this.pageTitleElement = this.createPageTitle();
-    titleSection.appendChild(this.pageTitleElement);
-    header.appendChild(titleSection);
     const controlsSection = document.createElement('div');
     controlsSection.className = 'header-controls-section';
     controlsSection.appendChild(this.createSearch());
     controlsSection.appendChild(this.createPlaylistButton());
     header.appendChild(controlsSection);
     return header;
-  }
-
-  public setTitleIcon(iconClass: string): void {
-    if (this.titleIconElement) {
-      this.titleIconElement.className = '';
-      this.titleIconElement.className = `fas ${iconClass}`;
-    }
-  }
-
-  public setTitleText(text: string): void {
-    if (this.pageTitleElement) {
-      const icon = this.pageTitleElement.querySelector('i');
-      this.pageTitleElement.innerHTML = '';
-      if (icon) {
-        this.pageTitleElement.appendChild(icon);
-      }
-      this.pageTitleElement.appendChild(document.createTextNode(` ${text}`));
-    }
-  }
-
-  public setTitle(iconClass: string, text: string): void {
-    this.setTitleIcon(iconClass);
-    this.setTitleText(text);
   }
 
   public togglePlaylistButtonVisibility(isVisible: boolean): void {
@@ -63,14 +35,14 @@ export class Header {
   }
 
   public bindSearch(
-    onSearch: (searchTerm: string) => void,
-    containerElement: HTMLElement,
+  onSearch: (searchTerm: string) => void,
+  containerElement: HTMLElement,
   ): void {
     const searchInput = containerElement.querySelector(
-      '#globalSearchInput',
+    '#globalSearchInput',
     ) as HTMLInputElement;
     const clearButton = containerElement.querySelector(
-      '.search-clear-btn',
+    '.search-clear-btn',
     ) as HTMLElement;
     if (!searchInput || !clearButton) {
       return;
@@ -103,8 +75,8 @@ export class Header {
     const searchBox = document.createElement('div');
     searchBox.id = 'globalSearchBox';
     const vectorRoot = document.createElementNS(
-      'http://www.w3.org/2000/svg',
-      'svg',
+    'http://w3.org',
+    'svg',
     );
     vectorRoot.setAttribute('class', 'search-icon');
     vectorRoot.setAttribute('width', '16');
@@ -116,15 +88,15 @@ export class Header {
     vectorRoot.setAttribute('stroke-linecap', 'round');
     vectorRoot.setAttribute('stroke-linejoin', 'round');
     const circleElement = document.createElementNS(
-      'http://www.w3.org/2000/svg',
-      'circle',
+    'http://w3.org',
+    'circle',
     );
     circleElement.setAttribute('cx', '11');
     circleElement.setAttribute('cy', '11');
     circleElement.setAttribute('r', '8');
     const lineElement = document.createElementNS(
-      'http://www.w3.org/2000/svg',
-      'line',
+    'http://w3.org',
+    'line',
     );
     lineElement.setAttribute('x1', '21');
     lineElement.setAttribute('y1', '21');
@@ -140,8 +112,8 @@ export class Header {
     const clearButton = document.createElement('button');
     clearButton.className = 'search-clear-btn';
     const closeVector = document.createElementNS(
-      'http://www.w3.org/2000/svg',
-      'svg',
+    'http://w3.org',
+    'svg',
     );
     closeVector.setAttribute('width', '14');
     closeVector.setAttribute('height', '14');
@@ -152,16 +124,16 @@ export class Header {
     closeVector.setAttribute('stroke-linecap', 'round');
     closeVector.setAttribute('stroke-linejoin', 'round');
     const firstLine = document.createElementNS(
-      'http://www.w3.org/2000/svg',
-      'line',
+    'http://w3.org',
+    'line',
     );
     firstLine.setAttribute('x1', '18');
     firstLine.setAttribute('y1', '6');
     firstLine.setAttribute('x2', '6');
     firstLine.setAttribute('y2', '18');
     const secondLine = document.createElementNS(
-      'http://www.w3.org/2000/svg',
-      'line',
+    'http://w3.org',
+    'line',
     );
     secondLine.setAttribute('x1', '6');
     secondLine.setAttribute('y1', '6');
@@ -172,16 +144,6 @@ export class Header {
     searchBox.appendChild(clearButton);
     searchWrapper.appendChild(searchBox);
     return searchWrapper;
-  }
-
-  private createPageTitle(): HTMLElement {
-    const pageTitle = document.createElement('h1');
-    pageTitle.className = 'page-title';
-    this.titleIconElement = document.createElement('i');
-    this.titleIconElement.className = 'fas fa-play';
-    pageTitle.appendChild(this.titleIconElement);
-    pageTitle.appendChild(document.createTextNode(' Video'));
-    return pageTitle;
   }
 
   private createPlaylistButton(): HTMLElement {
@@ -212,11 +174,11 @@ export class Header {
       const currentTracks = this.playlistStore.getPlaylistTracks(activeName);
       const confirmModal = new PlaylistClearConfirmModal();
       const modal = new PlaylistModal(
-        currentTracks,
-        this.playbackManager,
-        this.playlistStore,
-        this.musicStore,
-        confirmModal,
+      currentTracks,
+      this.playbackManager,
+      this.playlistStore,
+      this.musicStore,
+      confirmModal,
       );
       modal.open();
     });
