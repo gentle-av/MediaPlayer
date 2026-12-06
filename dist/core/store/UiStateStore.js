@@ -22,9 +22,21 @@ export class UiStateStore {
         this.notify();
     }
     setTab(tab) {
+        const isTabChanged = this.state.currentTab !== tab;
         this.state.currentTab = tab;
         this.state.searchQuery = '';
         this.notify();
+        if (isTabChanged) {
+            this.resetContentScroll();
+        }
+    }
+    resetContentScroll() {
+        requestAnimationFrame(() => {
+            const contentArea = document.querySelector('.content-area');
+            if (contentArea) {
+                contentArea.scrollTop = 0;
+            }
+        });
     }
     setCurrentPath(path) {
         this.state.currentPath = path;

@@ -8,6 +8,7 @@ export interface UiState {
 }
 
 export class UiStateStore {
+
   private static instance: UiStateStore | null = null;
   private state: UiState = {
     currentTab: 'video',
@@ -36,9 +37,22 @@ export class UiStateStore {
   }
 
   public setTab(tab: TabType): void {
+    const isTabChanged = this.state.currentTab !== tab;
     this.state.currentTab = tab;
     this.state.searchQuery = '';
     this.notify();
+    if (isTabChanged) {
+      this.resetContentScroll();
+    }
+  }
+
+  private resetContentScroll(): void {
+    requestAnimationFrame(() => {
+      const contentArea = document.querySelector('.content-area') as HTMLElement | null;
+      if (contentArea) {
+        contentArea.scrollTop = 0;
+      }
+    });
   }
 
   public setCurrentPath(path: string): void {
