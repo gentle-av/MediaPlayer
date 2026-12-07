@@ -68,21 +68,21 @@ export class PlaylistModal {
         this.placeholderIcon = document.createElement('div');
         this.placeholderIcon.className = 'album-modal-cover-placeholder';
         this.placeholderIcon.innerHTML = `
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none"
-        stroke="var(--yellow)" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <line x1="8" y1="6" x2="21" y2="6"></line>
-        <line x1="8" y1="12" x2="21" y2="12"></line>
-        <line x1="8" y1="18" x2="21" y2="18"></line>
-        <line x1="3" y1="6" x2="3.01" y2="6"></line>
-        <line x1="3" y1="12" x2="3.01" y2="12"></line>
-        <line x1="3" y1="18" x2="3.01" y2="18"></line>
-      </svg>
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none"
+    stroke="var(--yellow)" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round">
+    <line x1="8" y1="6" x2="21" y2="6"></line>
+    <line x1="8" y1="12" x2="21" y2="12"></line>
+    <line x1="8" y1="18" x2="21" y2="18"></line>
+    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+    </svg>
     `;
         this.coverContainer.appendChild(this.placeholderIcon);
         this.coverImgElement = document.createElement('img');
         this.coverImgElement.className = 'album-modal-dynamic-cover-img';
-        this.coverImgElement.style.display = 'none'; // Изначально скрыта
+        this.coverImgElement.style.display = 'none';
         this.coverContainer.appendChild(this.coverImgElement);
         const rightInfoContainer = document.createElement('div');
         rightInfoContainer.className = 'album-modal-info-right';
@@ -229,13 +229,13 @@ export class PlaylistModal {
         const clearAllBtn = document.createElement('button');
         clearAllBtn.className = 'modal-delete-album-btn dynamic-clear-playlist-btn';
         clearAllBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
-      </svg>
-      <span>Очистить</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    <circle cx="12" cy="12" r="10"></circle>
+    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+    </svg>
+    <span>Очистить</span>
     `;
         clearAllBtn.addEventListener('click', async () => {
             const confirmed = await this.clearModal.show();
@@ -296,7 +296,7 @@ export class PlaylistModal {
         row.addEventListener('dragleave', () => {
             row.classList.remove('drag-over-above', 'drag-over-below');
         });
-        row.addEventListener('drop', (e) => {
+        row.addEventListener('drop', async (e) => {
             e.preventDefault();
             if (!this.draggedRow || this.draggedRow === row)
                 return;
@@ -316,10 +316,12 @@ export class PlaylistModal {
             this.playlistStore.clearPlaylist(activeName);
             const paths = this.playlistTracks.map((t) => t.filePath);
             this.playlistStore.addTracksToPlaylist(activeName, paths);
+            this.playbackManager.updatePlaylistOrder(this.playlistTracks);
             const contentWrapper = container.parentNode;
             if (contentWrapper) {
                 contentWrapper.replaceChildren(this.createBodyContent());
             }
+            await this.playlistStore.syncWithServer(activeName);
         });
     }
     formatTime(seconds) {

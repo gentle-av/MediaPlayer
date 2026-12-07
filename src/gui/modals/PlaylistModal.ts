@@ -5,6 +5,7 @@ import { MusicStore } from '../../core/store/MusicStore.js';
 import { PlaylistClearConfirmModal } from './PlaylistClearConfirmModal.js';
 
 export class PlaylistModal {
+
   private modalElement: HTMLElement | null = null;
   private draggedRow: HTMLElement | null = null;
   private unsubscribeFromStore: (() => void) | null = null;
@@ -14,18 +15,23 @@ export class PlaylistModal {
   private coverImgElement: HTMLImageElement | null = null;
 
   constructor(
-    private readonly playlistTracks: Metadata[],
-    private readonly playbackManager: PlaybackManager,
-    private readonly playlistStore: PlaylistStore,
-    private readonly musicStore: MusicStore,
-    private readonly clearModal: PlaylistClearConfirmModal,
+
+  private readonly playlistTracks: Metadata[],
+
+  private readonly playbackManager: PlaybackManager,
+
+  private readonly playlistStore: PlaylistStore,
+
+  private readonly musicStore: MusicStore,
+
+  private readonly clearModal: PlaylistClearConfirmModal,
   ) {}
 
   public open(): void {
     this.close();
     this.modalElement = document.createElement('div');
     this.modalElement.className =
-      'modal active album-details-modal playlist-modal-custom';
+    'modal active album-details-modal playlist-modal-custom';
     const modalContent = document.createElement('div');
     modalContent.className = 'modal-content';
     const header = this.createHeader();
@@ -78,21 +84,21 @@ export class PlaylistModal {
     this.placeholderIcon = document.createElement('div');
     this.placeholderIcon.className = 'album-modal-cover-placeholder';
     this.placeholderIcon.innerHTML = `
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none"
-        stroke="var(--yellow)" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <line x1="8" y1="6" x2="21" y2="6"></line>
-        <line x1="8" y1="12" x2="21" y2="12"></line>
-        <line x1="8" y1="18" x2="21" y2="18"></line>
-        <line x1="3" y1="6" x2="3.01" y2="6"></line>
-        <line x1="3" y1="12" x2="3.01" y2="12"></line>
-        <line x1="3" y1="18" x2="3.01" y2="18"></line>
-      </svg>
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none"
+    stroke="var(--yellow)" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round">
+    <line x1="8" y1="6" x2="21" y2="6"></line>
+    <line x1="8" y1="12" x2="21" y2="12"></line>
+    <line x1="8" y1="18" x2="21" y2="18"></line>
+    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+    </svg>
     `;
     this.coverContainer.appendChild(this.placeholderIcon);
     this.coverImgElement = document.createElement('img');
     this.coverImgElement.className = 'album-modal-dynamic-cover-img';
-    this.coverImgElement.style.display = 'none'; // Изначально скрыта
+    this.coverImgElement.style.display = 'none';
     this.coverContainer.appendChild(this.coverImgElement);
     const rightInfoContainer = document.createElement('div');
     rightInfoContainer.className = 'album-modal-info-right';
@@ -119,7 +125,7 @@ export class PlaylistModal {
     const currentTrack = this.musicStore.getCurrentTrack();
     if (currentTrack && this.playlistTracks.some(t => t.filePath === currentTrack.filePath)) {
       trackForCover = currentTrack;
-    } 
+    }
     else if (this.playlistTracks.length > 0) {
       trackForCover = this.playlistTracks[0];
     }
@@ -162,7 +168,7 @@ export class PlaylistModal {
   private createBodyContent(): HTMLElement {
     const tableContainer = document.createElement('div');
     tableContainer.className =
-      'album-tracks-table playlist-tracks-grouped-table';
+    'album-tracks-table playlist-tracks-grouped-table';
     const tracksByArtist = this.groupTracksByArtist(this.playlistTracks);
     const currentTrack = this.musicStore.getCurrentTrack();
     let globalIndex = 0;
@@ -192,12 +198,12 @@ export class PlaylistModal {
         vectorRoot.setAttribute('stroke', 'currentColor');
         vectorRoot.setAttribute('stroke-width', '2');
         const points = [
-          { cx: 9, cy: 5 },
-          { cx: 15, cy: 5 },
-          { cx: 9, cy: 12 },
-          { cx: 15, cy: 12 },
-          { cx: 9, cy: 19 },
-          { cx: 15, cy: 19 },
+        { cx: 9, cy: 5 },
+        { cx: 15, cy: 5 },
+        { cx: 9, cy: 12 },
+        { cx: 15, cy: 12 },
+        { cx: 9, cy: 19 },
+        { cx: 15, cy: 19 },
         ];
         points.forEach((p) => {
           const circle = document.createElementNS(svgNs, 'circle');
@@ -239,13 +245,13 @@ export class PlaylistModal {
     const clearAllBtn = document.createElement('button');
     clearAllBtn.className = 'modal-delete-album-btn dynamic-clear-playlist-btn';
     clearAllBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
-      </svg>
-      <span>Очистить</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    <circle cx="12" cy="12" r="10"></circle>
+    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+    </svg>
+    <span>Очистить</span>
     `;
     clearAllBtn.addEventListener('click', async () => {
       const confirmed = await this.clearModal.show();
@@ -274,8 +280,8 @@ export class PlaylistModal {
   }
 
   private setupDragAndDropEvents(
-    row: HTMLElement,
-    container: HTMLElement,
+  row: HTMLElement,
+  container: HTMLElement,
   ): void {
     row.addEventListener('dragstart', (e) => {
       this.draggedRow = row;
@@ -309,7 +315,7 @@ export class PlaylistModal {
     row.addEventListener('dragleave', () => {
       row.classList.remove('drag-over-above', 'drag-over-below');
     });
-    row.addEventListener('drop', (e) => {
+    row.addEventListener('drop', async (e) => {
       e.preventDefault();
       if (!this.draggedRow || this.draggedRow === row) return;
       const bounding = row.getBoundingClientRect();
@@ -328,10 +334,12 @@ export class PlaylistModal {
       this.playlistStore.clearPlaylist(activeName);
       const paths = this.playlistTracks.map((t) => t.filePath);
       this.playlistStore.addTracksToPlaylist(activeName, paths);
+      this.playbackManager.updatePlaylistOrder(this.playlistTracks);
       const contentWrapper = container.parentNode as HTMLElement;
       if (contentWrapper) {
         contentWrapper.replaceChildren(this.createBodyContent());
       }
+      await this.playlistStore.syncWithServer(activeName);
     });
   }
 

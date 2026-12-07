@@ -6,18 +6,26 @@ import { AlbumControlsPanel } from '../components/AlbumControlsPanel.js';
 import { AlbumDeleteConfirmModal } from './AlbumDeleteConfirmModal.js';
 
 export class AlbumModal {
+
   private modalElement: HTMLElement | null = null;
   private draggedRow: HTMLElement | null = null;
   private currentGeneratedCoverUrl: string | null = null;
 
   constructor(
-    private readonly albumName: string,
-    private readonly artistName: string,
-    private readonly albumTracks: Metadata[],
-    private readonly playbackManager: PlaybackManager,
-    private readonly musicStore: MusicStore,
-    private readonly playlistStore: PlaylistStore,
-    private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
+
+  private readonly albumName: string,
+
+  private readonly artistName: string,
+
+  private readonly albumTracks: Metadata[],
+
+  private readonly playbackManager: PlaybackManager,
+
+  private readonly musicStore: MusicStore,
+
+  private readonly playlistStore: PlaylistStore,
+
+  private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
   ) {}
 
   public open(): void {
@@ -29,12 +37,12 @@ export class AlbumModal {
     const header = this.createHeader();
     const body = this.createBody();
     const controlsPanel = new AlbumControlsPanel(
-      this.albumTracks,
-      this.playbackManager,
-      this.playlistStore,
-      this.musicStore,
-      this.deleteAlbumModal,
-      () => this.close(),
+    this.albumTracks,
+    this.playbackManager,
+    this.playlistStore,
+    this.musicStore,
+    this.deleteAlbumModal,
+    () => this.close(),
     );
     const footer = controlsPanel.render();
     modalContent.append(header, body, footer);
@@ -67,29 +75,29 @@ export class AlbumModal {
     const placeholderIcon = document.createElement('div');
     placeholderIcon.className = 'album-modal-cover-placeholder';
     placeholderIcon.innerHTML = `
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 18V5l12-2v13"></path>
-        <circle cx="6" cy="18" r="3"></circle>
-        <circle cx="18" cy="16" r="3"></circle>
-      </svg>
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18V5l12-2v13"></path>
+    <circle cx="6" cy="18" r="3"></circle>
+    <circle cx="18" cy="16" r="3"></circle>
+    </svg>
     `;
     coverContainer.appendChild(placeholderIcon);
     if (this.albumName && this.artistName) {
       const imgElement = document.createElement('img');
       imgElement.className = 'album-modal-dynamic-cover-img';
       this.musicStore
-        .getAlbumArtBlob(this.albumName, this.artistName)
-        .then((blob) => {
-          if (blob && blob.size > 0) {
-            const forcedBlob = new Blob([blob], { type: 'image/jpeg' });
-            const url = URL.createObjectURL(forcedBlob);
-            this.currentGeneratedCoverUrl = url;
-            imgElement.src = url;
-            placeholderIcon.style.display = 'none';
-            imgElement.style.display = 'block';
-          }
-        })
-        .catch(() => {});
+      .getAlbumArtBlob(this.albumName, this.artistName)
+      .then((blob) => {
+        if (blob && blob.size > 0) {
+          const forcedBlob = new Blob([blob], { type: 'image/jpeg' });
+          const url = URL.createObjectURL(forcedBlob);
+          this.currentGeneratedCoverUrl = url;
+          imgElement.src = url;
+          placeholderIcon.style.display = 'none';
+          imgElement.style.display = 'block';
+        }
+      })
+      .catch(() => {});
       coverContainer.appendChild(imgElement);
     }
     const rightInfoContainer = document.createElement('div');
@@ -132,12 +140,12 @@ export class AlbumModal {
       vectorRoot.setAttribute('stroke', 'currentColor');
       vectorRoot.setAttribute('stroke-width', '2');
       const points = [
-        { cx: 9, cy: 5 },
-        { cx: 15, cy: 5 },
-        { cx: 9, cy: 12 },
-        { cx: 15, cy: 12 },
-        { cx: 9, cy: 19 },
-        { cx: 15, cy: 19 },
+      { cx: 9, cy: 5 },
+      { cx: 15, cy: 5 },
+      { cx: 9, cy: 12 },
+      { cx: 15, cy: 12 },
+      { cx: 9, cy: 19 },
+      { cx: 15, cy: 19 },
       ];
       points.forEach((p) => {
         const circle = document.createElementNS(svgNs, 'circle');
@@ -161,9 +169,17 @@ export class AlbumModal {
       durationElement.textContent = this.formatTime(track.duration);
       rightSection.appendChild(durationElement);
       row.append(leftSection, rightSection);
-      row.addEventListener('click', (e) => {
+      row.addEventListener('click', async (e) => {
         if ((e.target as HTMLElement).closest('.track-drag-marker')) return;
-        this.playbackManager.playMusic(track, this.albumTracks);
+        this.playlistStore.setActivePlaylistName('Избранное');
+        if (!this.playlistStore.getPlaylist('Избранное')) {
+          this.playlistStore.createPlaylist('Избранное');
+        }
+        this.playlistStore.clearPlaylist('Избранное');
+        const filePaths = this.albumTracks.map((t) => t.filePath);
+        this.playlistStore.addTracksToPlaylist('Избранное', filePaths);
+        await this.playlistStore.syncWithServer('Избранное');
+        await this.playbackManager.playMusic(track, this.albumTracks);
       });
       this.setupDragAndDropEvents(row, tableContainer);
       tableContainer.appendChild(row);
@@ -173,8 +189,8 @@ export class AlbumModal {
   }
 
   private setupDragAndDropEvents(
-    row: HTMLElement,
-    container: HTMLElement,
+  row: HTMLElement,
+  container: HTMLElement,
   ): void {
     row.addEventListener('dragstart', (e) => {
       this.draggedRow = row;

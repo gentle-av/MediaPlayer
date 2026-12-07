@@ -299,5 +299,21 @@ export class PlaybackManager {
         };
         this.pollingIntervalId = window.setTimeout(executePollTick, 600);
     }
+    updatePlaylistOrder(newPlaylist) {
+        if (this.currentType !== 'music' || newPlaylist.length === 0) {
+            return;
+        }
+        const activeTrack = this.currentTrackIndex >= 0 &&
+            this.currentTrackIndex < this.currentPlaylist.length
+            ? this.currentPlaylist[this.currentTrackIndex]
+            : this.musicStore.getCurrentTrack();
+        this.currentPlaylist = [...newPlaylist];
+        if (activeTrack) {
+            const newIndex = this.currentPlaylist.findIndex((t) => t.filePath === activeTrack.filePath);
+            if (newIndex >= 0) {
+                this.currentTrackIndex = newIndex;
+            }
+        }
+    }
 }
 //# sourceMappingURL=PlaybackManager.js.map

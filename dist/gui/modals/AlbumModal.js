@@ -50,11 +50,11 @@ export class AlbumModal {
         const placeholderIcon = document.createElement('div');
         placeholderIcon.className = 'album-modal-cover-placeholder';
         placeholderIcon.innerHTML = `
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 18V5l12-2v13"></path>
-        <circle cx="6" cy="18" r="3"></circle>
-        <circle cx="18" cy="16" r="3"></circle>
-      </svg>
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--yellow)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 18V5l12-2v13"></path>
+    <circle cx="6" cy="18" r="3"></circle>
+    <circle cx="18" cy="16" r="3"></circle>
+    </svg>
     `;
         coverContainer.appendChild(placeholderIcon);
         if (this.albumName && this.artistName) {
@@ -143,10 +143,18 @@ export class AlbumModal {
             durationElement.textContent = this.formatTime(track.duration);
             rightSection.appendChild(durationElement);
             row.append(leftSection, rightSection);
-            row.addEventListener('click', (e) => {
+            row.addEventListener('click', async (e) => {
                 if (e.target.closest('.track-drag-marker'))
                     return;
-                this.playbackManager.playMusic(track, this.albumTracks);
+                this.playlistStore.setActivePlaylistName('Избранное');
+                if (!this.playlistStore.getPlaylist('Избранное')) {
+                    this.playlistStore.createPlaylist('Избранное');
+                }
+                this.playlistStore.clearPlaylist('Избранное');
+                const filePaths = this.albumTracks.map((t) => t.filePath);
+                this.playlistStore.addTracksToPlaylist('Избранное', filePaths);
+                await this.playlistStore.syncWithServer('Избранное');
+                await this.playbackManager.playMusic(track, this.albumTracks);
             });
             this.setupDragAndDropEvents(row, tableContainer);
             tableContainer.appendChild(row);
