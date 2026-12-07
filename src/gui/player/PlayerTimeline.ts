@@ -1,4 +1,5 @@
 export class PlayerTimeline {
+
   private timeCurrentElement: HTMLElement | null = null;
   private timeTotalElement: HTMLElement | null = null;
   private progressFillElement: HTMLElement | null = null;
@@ -14,9 +15,23 @@ export class PlayerTimeline {
     }
     if (this.progressFillElement) {
       const completionPercentage =
-        totalSeconds > 0 ? (elapsedSeconds / totalSeconds) * 100 : 0;
+      totalSeconds > 0 ? (elapsedSeconds / totalSeconds) * 100 : 0;
       this.progressFillElement.style.width = `${completionPercentage}%`;
     }
+  }
+
+  public getElapsedSeconds(): number {
+    if (!this.timeCurrentElement) return 0;
+    const parts = (this.timeCurrentElement.textContent || '0:00')
+    .split(':')
+    .map(Number);
+    if (parts.length === 2) {
+      return parts[0] * 60 + parts[1];
+    }
+    if (parts.length === 3) {
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+    return 0;
   }
 
   public render(onSeek?: (seconds: number) => void): HTMLElement {
@@ -24,7 +39,7 @@ export class PlayerTimeline {
     timelineContainer.className = 'universal-bottom-player-progress';
     const flexProgressBar = document.createElement('div');
     flexProgressBar.className =
-      'universal-bottom-player-progress-bar-container';
+    'universal-bottom-player-progress-bar-container';
     this.timeCurrentElement = document.createElement('span');
     this.timeCurrentElement.className = 'universal-bottom-player-time-current';
     this.timeCurrentElement.textContent = '0:00';
@@ -33,7 +48,7 @@ export class PlayerTimeline {
     backgroundProgressBar.className = 'universal-bottom-player-progress-bar';
     this.progressFillElement = document.createElement('div');
     this.progressFillElement.className =
-      'universal-bottom-player-progress-fill';
+    'universal-bottom-player-progress-fill';
     backgroundProgressBar.appendChild(this.progressFillElement);
     backgroundProgressBar.addEventListener('click', (e: MouseEvent) => {
       if (this.totalDuration > 0 && onSeek) {
@@ -61,9 +76,9 @@ export class PlayerTimeline {
     const calculatedMinutes = Math.floor(totalSeconds / 60);
     const calculatedSeconds = Math.floor(totalSeconds % 60);
     return (
-      `${calculatedMinutes}:` +
-      `${calculatedSeconds < 10 ? '0' : ''}` +
-      `${calculatedSeconds}`
+    `${calculatedMinutes}:` +
+    `${calculatedSeconds < 10 ? '0' : ''}` +
+    `${calculatedSeconds}`
     );
   }
 }

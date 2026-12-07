@@ -12,6 +12,8 @@ export class PlaylistModal {
         this.coverContainer = null;
         this.placeholderIcon = null;
         this.coverImgElement = null;
+        this.durationTimerId = null;
+        this.headerDurationElement = null;
     }
     open() {
         this.close();
@@ -29,12 +31,17 @@ export class PlaylistModal {
         this.modalElement.appendChild(modalContent);
         document.body.appendChild(this.modalElement);
         this.updateCoverArt();
+        this.updateHeaderDuration();
+        this.durationTimerId = window.setInterval(() => {
+            this.updateHeaderDuration();
+        }, 1000);
         this.unsubscribeFromStore = this.musicStore.subscribe(() => {
             const bodyContainer = this.modalElement?.querySelector('.modal-body');
             if (bodyContainer) {
                 bodyContainer.replaceChildren(this.createBodyContent());
             }
             this.updateCoverArt();
+            this.updateHeaderDuration();
         });
         this.modalElement.addEventListener('click', (e) => {
             if (e.target === this.modalElement) {
@@ -43,6 +50,10 @@ export class PlaylistModal {
         });
     }
     close() {
+        if (this.durationTimerId !== null) {
+            window.clearInterval(this.durationTimerId);
+            this.durationTimerId = null;
+        }
         if (this.currentGeneratedCoverUrl) {
             URL.revokeObjectURL(this.currentGeneratedCoverUrl);
             this.currentGeneratedCoverUrl = null;
@@ -59,6 +70,7 @@ export class PlaylistModal {
         this.coverContainer = null;
         this.placeholderIcon = null;
         this.coverImgElement = null;
+        this.headerDurationElement = null;
     }
     createHeader() {
         const headerElement = document.createElement('div');
@@ -86,19 +98,58 @@ export class PlaylistModal {
         this.coverContainer.appendChild(this.coverImgElement);
         const rightInfoContainer = document.createElement('div');
         rightInfoContainer.className = 'album-modal-info-right';
-        const titleElement = document.createElement('div');
-        titleElement.className = 'album-modal-artist-name';
-        titleElement.textContent = 'Текущий плейлист';
+        this.headerDurationElement = document.createElement('div');
+        this.headerDurationElement.className = 'album-modal-artist-name';
         const countElement = document.createElement('div');
         countElement.className = 'album-modal-album-title';
         countElement.textContent = `${this.playlistTracks.length} композиций`;
-        rightInfoContainer.append(titleElement, countElement);
+        rightInfoContainer.append(this.headerDurationElement, countElement);
         const closeButton = document.createElement('button');
         closeButton.className = 'modal-close';
         closeButton.innerHTML = '×';
         closeButton.addEventListener('click', () => this.close());
         headerElement.append(this.coverContainer, rightInfoContainer, closeButton);
         return headerElement;
+    }
+    updateHeaderDuration() {
+        if (!this.headerDurationElement)
+            return;
+        const totalSeconds = this.playlistTracks.reduce((sum, track) => sum + (track.duration || 0), 0);
+        const currentTrack = this.musicStore.getCurrentTrack();
+        let elapsedPlaylistSeconds = 0;
+        let currentTrackText = '';
+        if (currentTrack) {
+            const activeIndex = this.playlistTracks.findIndex((t) => t.filePath === currentTrack.filePath);
+            if (activeIndex >= 0) {
+                for (let i = 0; i < activeIndex; i++) {
+                    elapsedPlaylistSeconds += this.playlistTracks[i].duration || 0;
+                }
+                const timeline = window.app?.player?.timeline;
+                const currentTrackElapsed = timeline ? timeline.getElapsedSeconds() : 0;
+                elapsedPlaylistSeconds += currentTrackElapsed;
+                const trackElapsedStr = this.formatTime(currentTrackElapsed);
+                const trackTotalStr = this.formatTime(currentTrack.duration || 0);
+                currentTrackText = `Трек: ${trackElapsedStr} / ${trackTotalStr} • `;
+            }
+        }
+        const elapsedStr = this.formatTotalDuration(elapsedPlaylistSeconds);
+        const totalStr = this.formatTotalDuration(totalSeconds);
+        this.headerDurationElement.textContent =
+            `${currentTrackText}Плейлист: ${elapsedStr} / ${totalStr}`;
+    }
+    formatTotalDuration(totalSeconds) {
+        if (isNaN(totalSeconds) || totalSeconds <= 0) {
+            return '0:00';
+        }
+        const hours = Math.floor(totalSeconds / 3600);
+        const mins = Math.floor((totalSeconds % 3600) / 60);
+        const secs = Math.floor(totalSeconds % 60);
+        const secsStr = secs < 10 ? `0${secs}` : String(secs);
+        if (hours > 0) {
+            const minsStr = mins < 10 ? `0${mins}` : String(mins);
+            return `${hours}:${minsStr}:${secsStr}`;
+        }
+        return `${mins}:${secsStr}`;
     }
     async updateCoverArt() {
         if (!this.coverContainer || !this.placeholderIcon || !this.coverImgElement) {

@@ -18,6 +18,20 @@ export class PlayerTimeline {
             this.progressFillElement.style.width = `${completionPercentage}%`;
         }
     }
+    getElapsedSeconds() {
+        if (!this.timeCurrentElement)
+            return 0;
+        const parts = (this.timeCurrentElement.textContent || '0:00')
+            .split(':')
+            .map(Number);
+        if (parts.length === 2) {
+            return parts[0] * 60 + parts[1];
+        }
+        if (parts.length === 3) {
+            return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        }
+        return 0;
+    }
     render(onSeek) {
         const timelineContainer = document.createElement('div');
         timelineContainer.className = 'universal-bottom-player-progress';
