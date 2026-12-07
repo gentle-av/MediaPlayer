@@ -77,8 +77,9 @@
 }
 
 .universal-bottom-player-info {
-  flex: 0 1 300px;
-  min-width: 150px;
+  flex: 0 1 auto;
+  min-width: 140px;
+  max-width: clamp(220px, 38vw, 560px);
   display: flex;
   align-items: center;
   gap: 15px;
@@ -117,9 +118,10 @@
   font-size: 0.95rem;
   font-weight: 500;
   color: var(--fg1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  line-height: 1.3;
 }
 
 .universal-bottom-player-track-artist {
