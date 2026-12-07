@@ -169,72 +169,65 @@ export class PlaylistModal {
     const tableContainer = document.createElement('div');
     tableContainer.className =
     'album-tracks-table playlist-tracks-grouped-table';
-    const tracksByArtist = this.groupTracksByArtist(this.playlistTracks);
     const currentTrack = this.musicStore.getCurrentTrack();
-    let globalIndex = 0;
-    tracksByArtist.forEach((tracks, artist) => {
-      const artistHeaderRow = document.createElement('div');
-      artistHeaderRow.className = 'playlist-artist-group-header';
-      artistHeaderRow.textContent = artist;
-      tableContainer.appendChild(artistHeaderRow);
-      tracks.forEach((track) => {
-        const row = document.createElement('div');
-        row.className = 'track-table-row';
-        if (currentTrack && currentTrack.filePath === track.filePath) {
-          row.classList.add('current');
-        }
-        row.draggable = true;
-        row.dataset.index = String(globalIndex);
-        const leftSection = document.createElement('div');
-        leftSection.className = 'track-row-left';
-        const dragMarker = document.createElement('span');
-        dragMarker.className = 'track-drag-marker';
-        const svgNs = 'http://w3.org';
-        const vectorRoot = document.createElementNS(svgNs, 'svg');
-        vectorRoot.setAttribute('width', '14');
-        vectorRoot.setAttribute('height', '14');
-        vectorRoot.setAttribute('viewBox', '0 0 24 24');
-        vectorRoot.setAttribute('fill', 'none');
-        vectorRoot.setAttribute('stroke', 'currentColor');
-        vectorRoot.setAttribute('stroke-width', '2');
-        const points = [
-        { cx: 9, cy: 5 },
-        { cx: 15, cy: 5 },
-        { cx: 9, cy: 12 },
-        { cx: 15, cy: 12 },
-        { cx: 9, cy: 19 },
-        { cx: 15, cy: 19 },
-        ];
-        points.forEach((p) => {
-          const circle = document.createElementNS(svgNs, 'circle');
-          circle.setAttribute('cx', String(p.cx));
-          circle.setAttribute('cy', String(p.cy));
-          circle.setAttribute('r', '1');
-          vectorRoot.appendChild(circle);
-        });
-        dragMarker.appendChild(vectorRoot);
-        const numberElement = document.createElement('span');
-        numberElement.className = 'track-table-number';
-        numberElement.textContent = String(globalIndex + 1);
-        const nameElement = document.createElement('span');
-        nameElement.className = 'track-table-name';
-        nameElement.textContent = track.title || 'Unknown Track';
-        leftSection.append(dragMarker, numberElement, nameElement);
-        const rightSection = document.createElement('div');
-        rightSection.className = 'track-row-right';
-        const durationElement = document.createElement('span');
-        durationElement.className = 'track-table-duration';
-        durationElement.textContent = this.formatTime(track.duration);
-        rightSection.appendChild(durationElement);
-        row.append(leftSection, rightSection);
-        row.addEventListener('click', (e) => {
-          if ((e.target as HTMLElement).closest('.track-drag-marker')) return;
-          this.playbackManager.playMusic(track, this.playlistTracks);
-        });
-        this.setupDragAndDropEvents(row, tableContainer);
-        tableContainer.appendChild(row);
-        globalIndex++;
+    this.playlistTracks.forEach((track, globalIndex) => {
+      const row = document.createElement('div');
+      row.className = 'track-table-row';
+      if (currentTrack && currentTrack.filePath === track.filePath) {
+        row.classList.add('current');
+      }
+      row.draggable = true;
+      row.dataset.index = String(globalIndex);
+      const leftSection = document.createElement('div');
+      leftSection.className = 'track-row-left';
+      const dragMarker = document.createElement('span');
+      dragMarker.className = 'track-drag-marker';
+      const svgNs = 'http://w3.org';
+      const vectorRoot = document.createElementNS(svgNs, 'svg');
+      vectorRoot.setAttribute('width', '14');
+      vectorRoot.setAttribute('height', '14');
+      vectorRoot.setAttribute('viewBox', '0 0 24 24');
+      vectorRoot.setAttribute('fill', 'none');
+      vectorRoot.setAttribute('stroke', 'currentColor');
+      vectorRoot.setAttribute('stroke-width', '2');
+      const points = [
+      { cx: 9, cy: 5 },
+      { cx: 15, cy: 5 },
+      { cx: 9, cy: 12 },
+      { cx: 15, cy: 12 },
+      { cx: 9, cy: 19 },
+      { cx: 15, cy: 19 },
+      ];
+      points.forEach((p) => {
+        const circle = document.createElementNS(svgNs, 'circle');
+        circle.setAttribute('cx', String(p.cx));
+        circle.setAttribute('cy', String(p.cy));
+        circle.setAttribute('r', '1');
+        vectorRoot.appendChild(circle);
       });
+      dragMarker.appendChild(vectorRoot);
+      const numberElement = document.createElement('span');
+      numberElement.className = 'track-table-number';
+      numberElement.textContent = String(globalIndex + 1);
+      const nameElement = document.createElement('span');
+      nameElement.className = 'track-table-name';
+      const artistLabel = track.artist || 'Unknown Artist';
+      const titleLabel = track.title || 'Unknown Track';
+      nameElement.textContent = `${artistLabel} — ${titleLabel}`;
+      leftSection.append(dragMarker, numberElement, nameElement);
+      const rightSection = document.createElement('div');
+      rightSection.className = 'track-row-right';
+      const durationElement = document.createElement('span');
+      durationElement.className = 'track-table-duration';
+      durationElement.textContent = this.formatTime(track.duration);
+      rightSection.appendChild(durationElement);
+      row.append(leftSection, rightSection);
+      row.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('.track-drag-marker')) return;
+        this.playbackManager.playMusic(track, this.playlistTracks);
+      });
+      this.setupDragAndDropEvents(row, tableContainer);
+      tableContainer.appendChild(row);
     });
     return tableContainer;
   }
@@ -242,6 +235,51 @@ export class PlaylistModal {
   private createFooter(): HTMLElement {
     const footerElement = document.createElement('div');
     footerElement.className = 'modal-album-actions album-modal-custom-footer';
+    const shuffleBtn = document.createElement('button');
+    shuffleBtn.className = 'modal-add-btn';
+    shuffleBtn.innerHTML = `
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    <polyline points="16 3 21 3 21 8"></polyline>
+    <line x1="4" y1="20" x2="21" y2="3"></line>
+    <polyline points="21 16 21 21 16 21"></polyline>
+    <line x1="15" y1="15" x2="21" y2="21"></line>
+    <line x1="4" y1="4" x2="9" y2="9"></line>
+    </svg>
+    <span>Перемешать</span>
+    `;
+    shuffleBtn.addEventListener('click', async () => {
+      const activeName = this.playlistStore.getActivePlaylistName();
+      if (!activeName || this.playlistTracks.length < 2) return;
+      const ok = await this.musicStore.apiClient.shufflePlaylist(activeName);
+      if (!ok) return;
+      const updated = await this.musicStore.apiClient.getPlaylist(activeName);
+      if (!updated?.tracks) return;
+      const newTracks: Metadata[] = [];
+      for (const item of updated.tracks) {
+        const meta = this.musicStore.getTrack(item.file_path);
+        if (meta) {
+          newTracks.push(meta);
+        }
+      }
+      this.playlistTracks.splice(0, this.playlistTracks.length, ...newTracks);
+      this.playlistStore.clearPlaylist(activeName);
+      this.playlistStore.addTracksToPlaylist(
+      activeName,
+      this.playlistTracks.map((t) => t.filePath),
+      );
+      if (this.playlistTracks.length > 0) {
+        await this.playbackManager.playMusic(
+        this.playlistTracks[0],
+        this.playlistTracks,
+        );
+      }
+      const bodyContainer = this.modalElement?.querySelector('.modal-body');
+      if (bodyContainer) {
+        bodyContainer.replaceChildren(this.createBodyContent());
+      }
+    });
     const clearAllBtn = document.createElement('button');
     clearAllBtn.className = 'modal-delete-album-btn dynamic-clear-playlist-btn';
     clearAllBtn.innerHTML = `
@@ -263,7 +301,7 @@ export class PlaylistModal {
         this.close();
       }
     });
-    footerElement.append(clearAllBtn);
+    footerElement.append(shuffleBtn, clearAllBtn);
     return footerElement;
   }
 

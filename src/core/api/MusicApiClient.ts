@@ -69,6 +69,7 @@ export interface ActionResponse {
 }
 
 export class MusicApiClient extends BaseApiClient<unknown> {
+
   constructor() {
     super('api/music');
   }
@@ -111,8 +112,8 @@ export class MusicApiClient extends BaseApiClient<unknown> {
   }
 
   public async getTracksByAlbum(
-    album: string,
-    artist?: string,
+  album: string,
+  artist?: string,
   ): Promise<Metadata[]> {
     try {
       let path = `api/music/tracks/album/${encodeURIComponent(album)}`;
@@ -164,9 +165,9 @@ export class MusicApiClient extends BaseApiClient<unknown> {
   }
 
   public async getAlbumsPaginated(
-    page: number = 1,
-    pageSize: number = 20,
-    artist?: string,
+  page: number = 1,
+  pageSize: number = 20,
+  artist?: string,
   ): Promise<{
     albums: AlbumItem[];
     pagination: PaginatedAlbumsResponse['pagination'] | Record<string, never>;
@@ -213,8 +214,8 @@ export class MusicApiClient extends BaseApiClient<unknown> {
   public async validatePlaylists(): Promise<void> {
     try {
       const response = await this.request<ActionResponse>(
-        'api/music/validate-playlists',
-        { method: 'POST' },
+      'api/music/validate-playlists',
+      { method: 'POST' },
       );
       const data = response.data;
       if (!data.success) {
@@ -258,8 +259,8 @@ export class MusicApiClient extends BaseApiClient<unknown> {
   }
 
   public async playAudioPlaylist(
-    trackPaths: string[],
-    index: number = 0,
+  trackPaths: string[],
+  index: number = 0,
   ): Promise<boolean> {
     const cleanPaths = trackPaths.map((path) => path.replace(/\\/g, '/'));
     const response = await this.request<any>('api/audio/playlist', {
@@ -300,8 +301,8 @@ export class MusicApiClient extends BaseApiClient<unknown> {
   }
 
   public async getAlbumArtBlob(
-    album: string,
-    artist: string,
+  album: string,
+  artist: string,
   ): Promise<Blob | null> {
     try {
       const baseUrl = this.buildUrl('api/music/albumart/by-album');
@@ -388,8 +389,8 @@ export class MusicApiClient extends BaseApiClient<unknown> {
       if (!response || !response.data) return false;
       if (response.data.success === false) return false;
       if (
-        response.data.errorCount !== undefined &&
-        response.data.errorCount > 0
+      response.data.errorCount !== undefined &&
+      response.data.errorCount > 0
       ) {
         return false;
       }
@@ -401,7 +402,7 @@ export class MusicApiClient extends BaseApiClient<unknown> {
   }
 
   public async getPlaylists(): Promise<
-    Array<{ name: string; track_count: number }>
+  Array<{ name: string; track_count: number }>
   > {
     try {
       const url = this.buildUrl('api/playlists');
@@ -434,12 +435,12 @@ export class MusicApiClient extends BaseApiClient<unknown> {
       const cleanPaths = tracks.map((path) => path.replace(/\\/g, '/'));
       const encodedName = encodeURIComponent(name);
       const updateResponse = await fetch(
-        this.buildUrl(`api/playlists/${encodedName}`),
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tracks: cleanPaths }),
-        },
+      this.buildUrl(`api/playlists/${encodedName}`),
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tracks: cleanPaths }),
+      },
       );
       if (updateResponse.ok) {
         return true;
@@ -474,8 +475,8 @@ export class MusicApiClient extends BaseApiClient<unknown> {
     try {
       const body = directory ? JSON.stringify({ dir: directory }) : '{}';
       const response = await this.request<{ success: boolean }>(
-        'api/music/scan',
-        { method: 'POST', body },
+      'api/music/scan',
+      { method: 'POST', body },
       );
       return response.status === 200 && (response.data?.success ?? false);
     } catch (error) {
@@ -501,9 +502,9 @@ export class MusicApiClient extends BaseApiClient<unknown> {
         scanning: !!data.scanning,
         finished: !!data.finished,
         scanResult:
-          data.scan_result === 'ok' || data.scan_result === 'error'
-            ? data.scan_result
-            : 'unknown',
+        data.scan_result === 'ok' || data.scan_result === 'error'
+        ? data.scan_result
+        : 'unknown',
         total: typeof data.total === 'number' ? data.total : 0,
         processed: typeof data.processed === 'number' ? data.processed : 0,
         progress: typeof data.progress === 'number' ? data.progress : 0,
@@ -511,6 +512,19 @@ export class MusicApiClient extends BaseApiClient<unknown> {
     } catch (error) {
       console.error('[MusicApiClient] getScanStatus failed:', error);
       return null;
+    }
+  }
+
+  public async shufflePlaylist(name: string): Promise<boolean> {
+    try {
+      const url = this.buildUrl(
+      `api/playlists/${encodeURIComponent(name)}/shuffle`,
+      );
+      const response = await fetch(url, { method: 'POST' });
+      return response.ok;
+    } catch (error) {
+      console.error(`Failed to shuffle playlist "${name}":`, error);
+      return false;
     }
   }
 }

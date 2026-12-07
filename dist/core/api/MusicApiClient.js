@@ -407,5 +407,16 @@ export class MusicApiClient extends BaseApiClient {
             return null;
         }
     }
+    async shufflePlaylist(name) {
+        try {
+            const url = this.buildUrl(`api/playlists/${encodeURIComponent(name)}/shuffle`);
+            const response = await fetch(url, { method: 'POST' });
+            return response.ok;
+        }
+        catch (error) {
+            console.error(`Failed to shuffle playlist "${name}":`, error);
+            return false;
+        }
+    }
 }
 //# sourceMappingURL=MusicApiClient.js.map
