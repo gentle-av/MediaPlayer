@@ -13,21 +13,26 @@ import { AlbumDeleteConfirmModal } from '../modals/AlbumDeleteConfirmModal.js';
 import { LibraryScanModal } from '../modals/LibraryScanModal.js';
 
 export class MusicContentContainer implements Component {
+
   private readonly backgroundMenu: MusicBackgroundMenu;
   private readonly contextMenu: ContextMenu;
 
   constructor(
-    private readonly musicStore: MusicStore,
-    private readonly playlistStore: PlaylistStore,
-    private readonly playbackManager: PlaybackManager,
-    private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
+
+  private readonly musicStore: MusicStore,
+
+  private readonly playlistStore: PlaylistStore,
+
+  private readonly playbackManager: PlaybackManager,
+
+  private readonly deleteAlbumModal: AlbumDeleteConfirmModal,
   ) {
     this.backgroundMenu = new MusicBackgroundMenu(this.musicStore);
     this.contextMenu = new ContextMenu();
   }
 
   public async render(
-    targetElement: HTMLElement | null,
+  targetElement: HTMLElement | null,
   ): Promise<HTMLElement | null> {
     if (!targetElement) return null;
     targetElement.querySelectorAll('.album-card').forEach((existingCard) => {
@@ -45,7 +50,7 @@ export class MusicContentContainer implements Component {
     }
     if (activeTracks.length === 0) {
       targetElement.appendChild(
-        this.createEmptyState(filterTerm, targetElement),
+      this.createEmptyState(filterTerm, targetElement),
       );
       return null;
     }
@@ -55,13 +60,13 @@ export class MusicContentContainer implements Component {
     groupedAlbums.forEach((albumTracks) => {
       const firstTrack = albumTracks[0];
       const albumCard = new AlbumCard(
-        firstTrack.album,
-        firstTrack.artist,
-        albumTracks,
-        this.playbackManager,
-        this.musicStore,
-        this.playlistStore,
-        this.deleteAlbumModal,
+      firstTrack.album,
+      firstTrack.artist,
+      albumTracks,
+      this.playbackManager,
+      this.musicStore,
+      this.playlistStore,
+      this.deleteAlbumModal,
       );
       const renderedCard = albumCard.render();
       renderedCard.dataset.albumName = firstTrack.album;
@@ -79,27 +84,27 @@ export class MusicContentContainer implements Component {
       const albumName = cardElement.dataset.albumName || '';
       const artistName = cardElement.dataset.artistName || '';
       this.contextMenu.show(e, [
-        {
-          label: 'Удалить альбом',
-          isDanger: true,
-          action: async () => {
-            const confirmed = await this.deleteAlbumModal.show(albumName);
-            if (!confirmed) return;
-            ToastService.getInstance().show('Удаление альбома...', 'info');
-            const apiClient = (this.musicStore as any).apiClient;
-            const success = await apiClient.deleteAlbum(albumName, artistName);
-            if (!success) {
-              ToastService.getInstance().show(
-                'Ошибка удаления альбома',
-                'error',
-              );
-              return;
-            }
-            await this.musicStore.loadTracksFromServer();
-            await this.render(targetElement);
-            ToastService.getInstance().show('Альбом успешно удалён', 'success');
-          },
+      {
+        label: 'Удалить альбом',
+        isDanger: true,
+        action: async () => {
+          const confirmed = await this.deleteAlbumModal.show(albumName);
+          if (!confirmed) return;
+          ToastService.getInstance().show('Удаление альбома...', 'info');
+          const apiClient = (this.musicStore as any).apiClient;
+          const success = await apiClient.deleteAlbum(albumName, artistName);
+          if (!success) {
+            ToastService.getInstance().show(
+            'Ошибка удаления альбома',
+            'error',
+            );
+            return;
+          }
+          await this.musicStore.loadTracksFromServer();
+          await this.render(targetElement);
+          ToastService.getInstance().show('Альбом успешно удалён', 'success');
         },
+      },
       ]);
     });
     targetElement.appendChild(gridElement);
@@ -118,8 +123,8 @@ export class MusicContentContainer implements Component {
   }
 
   private createEmptyState(
-    filterTerm: string,
-    targetElement: HTMLElement,
+  filterTerm: string,
+  targetElement: HTMLElement,
   ): HTMLElement {
     const empty = document.createElement('div');
     empty.className = 'library-empty-state';
@@ -132,8 +137,8 @@ export class MusicContentContainer implements Component {
     const subtitle = document.createElement('div');
     subtitle.className = 'library-empty-subtitle';
     subtitle.textContent = filterTerm
-      ? 'Попробуйте изменить поисковый запрос.'
-      : 'Запустите сканирование директории, чтобы добавить треки.';
+    ? 'Попробуйте изменить поисковый запрос.'
+    : 'Запустите сканирование директории, чтобы добавить треки.';
     empty.append(icon, title, subtitle);
     if (!filterTerm) {
       const button = document.createElement('button');

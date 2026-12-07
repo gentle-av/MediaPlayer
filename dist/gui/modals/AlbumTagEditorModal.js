@@ -46,20 +46,20 @@ export class AlbumTagEditorModal {
         const placeholderIcon = document.createElement('div');
         placeholderIcon.className = 'tag-editor-placeholder-icon';
         placeholderIcon.innerHTML = `
-      <svg
-          width="40"
-          height="40"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="var(--yellow)"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-        <path d="M9 18V5l12-2v13"></path>
-        <circle cx="6" cy="18" r="3"></circle>
-        <circle cx="18" cy="16" r="3"></circle>
-      </svg>
+    <svg
+    width="40"
+    height="40"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="var(--yellow)"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    >
+    <path d="M9 18V5l12-2v13"></path>
+    <circle cx="6" cy="18" r="3"></circle>
+    <circle cx="18" cy="16" r="3"></circle>
+    </svg>
     `;
         coverContainer.appendChild(placeholderIcon);
         const imgElement = document.createElement('img');
@@ -188,7 +188,7 @@ export class AlbumTagEditorModal {
                 const rowElement = row;
                 const path = rowElement.dataset.filePath;
                 const nameInput = rowElement.querySelector('.tag-editor-track-name-input');
-                const numberSpan = rowElement.querySelector('.track-editor-track-number');
+                const numberSpan = rowElement.querySelector('.tag-editor-track-number');
                 if (!path || !nameInput || !numberSpan)
                     continue;
                 const trackNumber = parseInt(numberSpan.textContent || '0', 10);
@@ -219,10 +219,15 @@ export class AlbumTagEditorModal {
             }
             if (totalUpdated > 0) {
                 await this.musicStore.loadTracksFromServer();
+                const contentArea = document.querySelector('.content-area');
+                if (contentArea && window.app?.mainFrame?.currentLiveComponent) {
+                    await window.app.mainFrame.currentLiveComponent.render(contentArea);
+                }
                 ToastService.getInstance().show(`Успешно обновлено тегов: ${totalUpdated}`, 'success');
             }
             if (failedCount > 0) {
-                ToastService.getInstance().show(`Не удалось обновить файлов: ${failedCount} (проверьте, что это .flac)`, 'error');
+                ToastService.getInstance().show(`Не удалось обновить файлов: ${failedCount} ` +
+                    '(проверьте, что это .flac)', 'error');
             }
             this.close();
             const parentModalClose = document.querySelector('.album-details-modal .modal-close');

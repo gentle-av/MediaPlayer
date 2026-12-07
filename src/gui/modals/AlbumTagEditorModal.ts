@@ -5,15 +5,20 @@ import { ToastService } from '../components/ToastService.js';
 import { Config } from '../../core/config/Config.js';
 
 export class AlbumTagEditorModal {
+
   private modalElement: HTMLElement | null = null;
   private readonly musicApiClient: MusicApiClient;
   private pendingArtData: string | null = null;
 
   constructor(
-    private readonly albumName: string,
-    private readonly artistName: string,
-    private readonly albumTracks: Metadata[],
-    private readonly musicStore: MusicStore,
+
+  private readonly albumName: string,
+
+  private readonly artistName: string,
+
+  private readonly albumTracks: Metadata[],
+
+  private readonly musicStore: MusicStore,
   ) {
     this.musicApiClient = new MusicApiClient();
   }
@@ -39,7 +44,7 @@ export class AlbumTagEditorModal {
 
   public close(): void {
     const existingModal = document.querySelector(
-      '.album-tag-editor-modal-custom',
+    '.album-tag-editor-modal-custom',
     );
     if (existingModal && existingModal.parentNode) {
       existingModal.parentNode.removeChild(existingModal);
@@ -57,35 +62,35 @@ export class AlbumTagEditorModal {
     const placeholderIcon = document.createElement('div');
     placeholderIcon.className = 'tag-editor-placeholder-icon';
     placeholderIcon.innerHTML = `
-      <svg
-          width="40"
-          height="40"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="var(--yellow)"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-        <path d="M9 18V5l12-2v13"></path>
-        <circle cx="6" cy="18" r="3"></circle>
-        <circle cx="18" cy="16" r="3"></circle>
-      </svg>
+    <svg
+    width="40"
+    height="40"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="var(--yellow)"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    >
+    <path d="M9 18V5l12-2v13"></path>
+    <circle cx="6" cy="18" r="3"></circle>
+    <circle cx="18" cy="16" r="3"></circle>
+    </svg>
     `;
     coverContainer.appendChild(placeholderIcon);
     const imgElement = document.createElement('img');
     imgElement.className = 'tag-editor-dynamic-img';
     if (this.albumName && this.artistName) {
       this.musicStore
-        .getAlbumArtBlob(this.albumName, this.artistName)
-        .then((blob) => {
-          if (blob && blob.size > 0) {
-            imgElement.src = URL.createObjectURL(blob);
-            placeholderIcon.classList.add('hidden-placeholder');
-            imgElement.classList.add('visible-img');
-          }
-        })
-        .catch(() => {});
+      .getAlbumArtBlob(this.albumName, this.artistName)
+      .then((blob) => {
+        if (blob && blob.size > 0) {
+          imgElement.src = URL.createObjectURL(blob);
+          placeholderIcon.classList.add('hidden-placeholder');
+          imgElement.classList.add('visible-img');
+        }
+      })
+      .catch(() => {});
     }
     coverContainer.appendChild(imgElement);
     const fileInput = document.createElement('input');
@@ -184,16 +189,16 @@ export class AlbumTagEditorModal {
     saveBtn.innerHTML = '<span>Сохранить изменения</span>';
     saveBtn.addEventListener('click', async () => {
       const artistInput = document.getElementById(
-        'albumTagEditorArtistInput',
+      'albumTagEditorArtistInput',
       ) as HTMLInputElement;
       const albumInput = document.getElementById(
-        'albumTagEditorAlbumInput',
+      'albumTagEditorAlbumInput',
       ) as HTMLInputElement;
       if (!artistInput || !albumInput) return;
       const newArtist = artistInput.value.trim();
       const newAlbum = albumInput.value.trim();
       const tableContainer = document.getElementById(
-        'albumTagEditorTracksTableContainer',
+      'albumTagEditorTracksTableContainer',
       );
       if (!tableContainer) return;
       const rows = tableContainer.querySelectorAll('.tag-editor-track-row');
@@ -204,10 +209,10 @@ export class AlbumTagEditorModal {
         const rowElement = row as HTMLElement;
         const path = rowElement.dataset.filePath;
         const nameInput = rowElement.querySelector(
-          '.tag-editor-track-name-input',
+        '.tag-editor-track-name-input',
         ) as HTMLInputElement;
         const numberSpan = rowElement.querySelector(
-          '.track-editor-track-number',
+        '.tag-editor-track-number',
         ) as HTMLElement;
         if (!path || !nameInput || !numberSpan) continue;
         const trackNumber = parseInt(numberSpan.textContent || '0', 10);
@@ -222,15 +227,15 @@ export class AlbumTagEditorModal {
         if (success) {
           if (this.pendingArtData) {
             await fetch(
-              `${Config.getConfig().baseUrl}/api/music/upload-album-art`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  path: path,
-                  image_data: this.pendingArtData,
-                }),
-              },
+            `${Config.getConfig().baseUrl}/api/music/upload-album-art`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                path: path,
+                image_data: this.pendingArtData,
+              }),
+            },
             );
           }
           totalUpdated++;
@@ -240,20 +245,27 @@ export class AlbumTagEditorModal {
       }
       if (totalUpdated > 0) {
         await this.musicStore.loadTracksFromServer();
+        const contentArea = document.querySelector('.content-area') as HTMLElement;
+        if (contentArea && (window as any).app?.mainFrame?.currentLiveComponent) {
+          await (window as any).app.mainFrame.currentLiveComponent.render(
+          contentArea,
+          );
+        }
         ToastService.getInstance().show(
-          `Успешно обновлено тегов: ${totalUpdated}`,
-          'success',
+        `Успешно обновлено тегов: ${totalUpdated}`,
+        'success',
         );
       }
       if (failedCount > 0) {
         ToastService.getInstance().show(
-          `Не удалось обновить файлов: ${failedCount} (проверьте, что это .flac)`,
-          'error',
+        `Не удалось обновить файлов: ${failedCount} ` +
+        '(проверьте, что это .flac)',
+        'error',
         );
       }
       this.close();
       const parentModalClose = document.querySelector(
-        '.album-details-modal .modal-close',
+      '.album-details-modal .modal-close',
       ) as HTMLElement;
       if (parentModalClose) {
         parentModalClose.click();
