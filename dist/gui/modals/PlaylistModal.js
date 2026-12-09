@@ -129,13 +129,13 @@ export class PlaylistModal {
                 elapsedPlaylistSeconds += currentTrackElapsed;
                 const trackElapsedStr = this.formatTime(currentTrackElapsed);
                 const trackTotalStr = this.formatTime(currentTrack.duration || 0);
-                currentTrackText = `Трек: ${trackElapsedStr} / ${trackTotalStr} • `;
+                currentTrackText = `${trackElapsedStr} / `;
             }
         }
         const elapsedStr = this.formatTotalDuration(elapsedPlaylistSeconds);
         const totalStr = this.formatTotalDuration(totalSeconds);
         this.headerDurationElement.textContent =
-            `${currentTrackText}Плейлист: ${elapsedStr} / ${totalStr}`;
+            `${currentTrackText} ${elapsedStr} / ${totalStr}`;
     }
     formatTotalDuration(totalSeconds) {
         if (isNaN(totalSeconds) || totalSeconds <= 0) {
@@ -304,9 +304,9 @@ export class PlaylistModal {
             this.playlistTracks.splice(0, this.playlistTracks.length, ...newTracks);
             this.playlistStore.clearPlaylist(activeName);
             this.playlistStore.addTracksToPlaylist(activeName, this.playlistTracks.map((t) => t.filePath));
-            if (this.playlistTracks.length > 0) {
-                await this.playbackManager.playMusic(this.playlistTracks[0], this.playlistTracks);
-            }
+            this.playbackManager.updatePlaylistOrder(this.playlistTracks);
+            this.updateCoverArt();
+            this.updateHeaderDuration();
             const bodyContainer = this.modalElement?.querySelector('.modal-body');
             if (bodyContainer) {
                 bodyContainer.replaceChildren(this.createBodyContent());
