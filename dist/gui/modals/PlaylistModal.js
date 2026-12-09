@@ -14,6 +14,7 @@ export class PlaylistModal {
         this.coverImgElement = null;
         this.durationTimerId = null;
         this.headerDurationElement = null;
+        this.autoCenterTimerId = null;
     }
     open() {
         this.close();
@@ -26,12 +27,16 @@ export class PlaylistModal {
         const body = document.createElement('div');
         body.className = 'modal-body';
         body.appendChild(this.createBodyContent());
+        body.addEventListener('scroll', () => {
+            this.scheduleAutoCenter();
+        });
         const footer = this.createFooter();
         modalContent.append(header, body, footer);
         this.modalElement.appendChild(modalContent);
         document.body.appendChild(this.modalElement);
         this.updateCoverArt();
         this.updateHeaderDuration();
+        this.scrollToCurrentTrack('auto');
         this.durationTimerId = window.setInterval(() => {
             this.updateHeaderDuration();
         }, 1000);
@@ -42,6 +47,7 @@ export class PlaylistModal {
             }
             this.updateCoverArt();
             this.updateHeaderDuration();
+            this.scrollToCurrentTrack('smooth');
         });
         this.modalElement.addEventListener('click', (e) => {
             if (e.target === this.modalElement) {
@@ -50,6 +56,10 @@ export class PlaylistModal {
         });
     }
     close() {
+        if (this.autoCenterTimerId !== null) {
+            window.clearTimeout(this.autoCenterTimerId);
+            this.autoCenterTimerId = null;
+        }
         if (this.durationTimerId !== null) {
             window.clearInterval(this.durationTimerId);
             this.durationTimerId = null;
@@ -71,6 +81,31 @@ export class PlaylistModal {
         this.placeholderIcon = null;
         this.coverImgElement = null;
         this.headerDurationElement = null;
+    }
+    scheduleAutoCenter() {
+        if (this.autoCenterTimerId !== null) {
+            window.clearTimeout(this.autoCenterTimerId);
+        }
+        this.autoCenterTimerId = window.setTimeout(() => {
+            this.autoCenterTimerId = null;
+            this.scrollToCurrentTrack('smooth');
+        }, 5000);
+    }
+    scrollToCurrentTrack(behavior = 'smooth') {
+        if (!this.modalElement)
+            return;
+        const bodyContainer = this.modalElement.querySelector('.modal-body');
+        const currentRow = bodyContainer?.querySelector('.track-table-row.current');
+        if (!bodyContainer || !currentRow)
+            return;
+        const targetTop = currentRow.offsetTop -
+            bodyContainer.offsetTop -
+            bodyContainer.clientHeight / 2 +
+            currentRow.clientHeight / 2;
+        bodyContainer.scrollTo({
+            top: Math.max(0, targetTop),
+            behavior,
+        });
     }
     createHeader() {
         const headerElement = document.createElement('div');

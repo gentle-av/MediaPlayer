@@ -15,6 +15,7 @@ export class PlaylistModal {
   private coverImgElement: HTMLImageElement | null = null;
   private durationTimerId: number | null = null;
   private headerDurationElement: HTMLElement | null = null;
+  private autoCenterTimerId: number | null = null;
 
   constructor(
 
@@ -40,12 +41,16 @@ export class PlaylistModal {
     const body = document.createElement('div');
     body.className = 'modal-body';
     body.appendChild(this.createBodyContent());
+    body.addEventListener('scroll', () => {
+      this.scheduleAutoCenter();
+    });
     const footer = this.createFooter();
     modalContent.append(header, body, footer);
     this.modalElement.appendChild(modalContent);
     document.body.appendChild(this.modalElement);
     this.updateCoverArt();
     this.updateHeaderDuration();
+    this.scrollToCurrentTrack('auto');
     this.durationTimerId = window.setInterval(() => {
       this.updateHeaderDuration();
     }, 1000);
@@ -56,6 +61,7 @@ export class PlaylistModal {
       }
       this.updateCoverArt();
       this.updateHeaderDuration();
+      this.scrollToCurrentTrack('smooth');
     });
     this.modalElement.addEventListener('click', (e) => {
       if (e.target === this.modalElement) {
@@ -65,6 +71,10 @@ export class PlaylistModal {
   }
 
   public close(): void {
+    if (this.autoCenterTimerId !== null) {
+      window.clearTimeout(this.autoCenterTimerId);
+      this.autoCenterTimerId = null;
+    }
     if (this.durationTimerId !== null) {
       window.clearInterval(this.durationTimerId);
       this.durationTimerId = null;
@@ -86,6 +96,36 @@ export class PlaylistModal {
     this.placeholderIcon = null;
     this.coverImgElement = null;
     this.headerDurationElement = null;
+  }
+
+  private scheduleAutoCenter(): void {
+    if (this.autoCenterTimerId !== null) {
+      window.clearTimeout(this.autoCenterTimerId);
+    }
+    this.autoCenterTimerId = window.setTimeout(() => {
+      this.autoCenterTimerId = null;
+      this.scrollToCurrentTrack('smooth');
+    }, 5000);
+  }
+
+  private scrollToCurrentTrack(behavior: ScrollBehavior = 'smooth'): void {
+    if (!this.modalElement) return;
+    const bodyContainer = this.modalElement.querySelector(
+    '.modal-body',
+    ) as HTMLElement | null;
+    const currentRow = bodyContainer?.querySelector(
+    '.track-table-row.current',
+    ) as HTMLElement | null;
+    if (!bodyContainer || !currentRow) return;
+    const targetTop =
+    currentRow.offsetTop -
+    bodyContainer.offsetTop -
+    bodyContainer.clientHeight / 2 +
+    currentRow.clientHeight / 2;
+    bodyContainer.scrollTo({
+      top: Math.max(0, targetTop),
+      behavior,
+    });
   }
 
   private createHeader(): HTMLElement {
