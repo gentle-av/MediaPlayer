@@ -353,5 +353,27 @@ export class PlaybackManager {
             }
         }
     }
+    removeTrackFromPlaylist(filePath, updatedPlaylist) {
+        if (this.currentType !== 'music') {
+            return;
+        }
+        const activeTrack = this.currentTrackIndex >= 0 &&
+            this.currentTrackIndex < this.currentPlaylist.length
+            ? this.currentPlaylist[this.currentTrackIndex]
+            : this.musicStore.getCurrentTrack();
+        const isRemovingActive = activeTrack?.filePath === filePath;
+        if (updatedPlaylist.length === 0) {
+            void this.stop();
+            return;
+        }
+        if (isRemovingActive) {
+            const nextIndex = Math.min(this.currentTrackIndex, updatedPlaylist.length - 1);
+            this.currentPlaylist = [...updatedPlaylist];
+            this.currentTrackIndex = nextIndex;
+            void this.playMusic(updatedPlaylist[nextIndex], updatedPlaylist);
+            return;
+        }
+        this.updatePlaylistOrder(updatedPlaylist);
+    }
 }
 //# sourceMappingURL=PlaybackManager.js.map
