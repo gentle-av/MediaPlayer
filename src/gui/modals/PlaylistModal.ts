@@ -3,6 +3,7 @@ import { PlaybackManager } from '../../core/player/PlaybackManager.js';
 import { PlaylistStore } from '../../core/store/PlaylistStore.js';
 import { MusicStore } from '../../core/store/MusicStore.js';
 import { PlaylistClearConfirmModal } from './PlaylistClearConfirmModal.js';
+import { ContextMenu } from '../menu/ContextMenu.js';
 
 export class PlaylistModal {
 
@@ -16,6 +17,7 @@ export class PlaylistModal {
   private durationTimerId: number | null = null;
   private headerDurationElement: HTMLElement | null = null;
   private autoCenterTimerId: number | null = null;
+  private contextMenu: ContextMenu = new ContextMenu();
 
   constructor(
 
@@ -71,6 +73,7 @@ export class PlaylistModal {
   }
 
   public close(): void {
+    this.contextMenu.close();
     if (this.autoCenterTimerId !== null) {
       window.clearTimeout(this.autoCenterTimerId);
       this.autoCenterTimerId = null;
@@ -323,10 +326,57 @@ export class PlaylistModal {
         if ((e.target as HTMLElement).closest('.track-drag-marker')) return;
         this.playbackManager.playMusic(track, this.playlistTracks);
       });
+      row.addEventListener('contextmenu', (e) => {
+        this.contextMenu.show(e, [
+        {
+          label: 'Удалить из плейлиста',
+          isDanger: true,
+          action: async () => {
+            await this.removeTrack(track);
+          },
+        },
+        ]);
+      });
       this.setupDragAndDropEvents(row, tableContainer);
       tableContainer.appendChild(row);
     });
     return tableContainer;
+  }
+
+  private async removeTrack(trackToRemove: Metadata): Promise<void> {
+    const index = this.playlistTracks.findIndex(
+    (t) => t.filePath === trackToRemove.filePath,
+    );
+    if (index < 0) return;
+    this.playlistTracks.splice(index, 1);
+    const activeName = this.playlistStore.getActivePlaylistName();
+    if (activeName) {
+      this.playlistStore.removeTrackFromPlaylist(
+      activeName,
+      trackToRemove.filePath,
+      );
+      await this.playlistStore.syncWithServer(activeName);
+    }
+    this.playbackManager.removeTrackFromPlaylist(
+    trackToRemove.filePath,
+    this.playlistTracks,
+    );
+    if (this.playlistTracks.length === 0) {
+      this.close();
+      return;
+    }
+    const countElement = this.modalElement?.querySelector(
+    '.album-modal-album-title',
+    );
+    if (countElement) {
+      countElement.textContent = `${this.playlistTracks.length} композиций`;
+    }
+    this.updateCoverArt();
+    this.updateHeaderDuration();
+    const bodyContainer = this.modalElement?.querySelector('.modal-body');
+    if (bodyContainer) {
+      bodyContainer.replaceChildren(this.createBodyContent());
+    }
   }
 
   private createFooter(): HTMLElement {

@@ -290,18 +290,6 @@ export class PlaybackManager {
                                 nextTrack = this.currentPlaylist[foundIdx];
                             }
                         }
-                        const metricIndex = typeof metrics.currentIndex === 'number'
-                            ? metrics.currentIndex
-                            : typeof metrics.current_index === 'number'
-                                ? metrics.current_index
-                                : -1;
-                        if (!nextTrack &&
-                            metricIndex >= 0 &&
-                            metricIndex !== this.currentTrackIndex &&
-                            metricIndex < this.currentPlaylist.length) {
-                            nextIndex = metricIndex;
-                            nextTrack = this.currentPlaylist[metricIndex];
-                        }
                         if (nextTrack && nextIndex >= 0) {
                             this.currentTrackIndex = nextIndex;
                             this.trackEndHandled = false;
@@ -368,8 +356,8 @@ export class PlaybackManager {
         }
         if (isRemovingActive) {
             const nextIndex = Math.min(this.currentTrackIndex, updatedPlaylist.length - 1);
-            this.currentPlaylist = [...updatedPlaylist];
-            this.currentTrackIndex = nextIndex;
+            this.currentPlaylist = [];
+            this.currentTrackIndex = -1;
             void this.playMusic(updatedPlaylist[nextIndex], updatedPlaylist);
             return;
         }
