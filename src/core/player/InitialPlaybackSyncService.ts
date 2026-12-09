@@ -6,22 +6,27 @@ import { PlaylistStore } from '../store/PlaylistStore.js';
 import { Metadata } from '../entities/music/Metadata.js';
 
 export class InitialPlaybackSyncService {
+
   private readonly musicApiClient = new MusicApiClient();
   private readonly videoApiClient = new VideoApiClient();
 
   constructor(
-    private readonly playbackManager: PlaybackManager,
-    private readonly musicStore: MusicStore,
-    private readonly playlistStore: PlaylistStore,
+
+  private readonly playbackManager: PlaybackManager,
+
+  private readonly musicStore: MusicStore,
+
+  private readonly playlistStore: PlaylistStore,
   ) {}
 
   public async syncPlaybackState(): Promise<void> {
     try {
       console.log('🔍 [SyncService] Запрос статуса плейбека...');
       await this.loadPlaylistsFromServer();
-      const [videoStatus, musicStatus] = await Promise.all([
-        this.videoApiClient.getVideoStatus(''),
-        this.musicApiClient.getPlaybackState(),
+      const [videoStatus, musicStatus, audioTimeStatus] = await Promise.all([
+      this.videoApiClient.getVideoStatus(''),
+      this.musicApiClient.getPlaybackState(),
+      this.musicApiClient.getAudioTimeInfo(),
       ]);
       console.log('📡 [SyncService] Ответ видео:', videoStatus);
       console.log('📡 [SyncService] Ответ аудио:', musicStatus);
@@ -32,64 +37,116 @@ export class InitialPlaybackSyncService {
         this.playbackManager.syncInitialVideoPath(videoPath);
         const videoFileName = videoPath.split('/').pop() || 'Видео-трансляция';
         this.playbackManager['mediaPlayer'].updateMediaInfo(
-          videoFileName,
-          'Видео-трансляция',
-          videoPath,
-          'video',
+        videoFileName,
+        'Видео-трансляция',
+        videoPath,
+        'video',
         );
         this.playbackManager['mediaPlayer'].setPlayState(true);
         this.playbackManager.startPolling(videoPath);
         return;
       }
       const audioMetrics = musicStatus?.data || musicStatus;
-      if (
-        audioMetrics &&
-        audioMetrics.currentTime > 0 &&
-        audioMetrics.duration > 0
-      ) {
-        console.log('🎵 [SyncService] Активный аудиопоток:', audioMetrics);
+      const timeMetrics = audioTimeStatus?.data || audioTimeStatus || {};
+      let trackPath =
+      audioMetrics?.currentTrackPath ||
+      audioMetrics?.current_track_path ||
+      audioMetrics?.currentTrack ||
+      audioMetrics?.current_track ||
+      audioMetrics?.currentFile ||
+      audioMetrics?.current_file ||
+      audioMetrics?.filePath ||
+      audioMetrics?.file_path ||
+      audioMetrics?.path ||
+      musicStatus?.currentTrackPath ||
+      musicStatus?.current_track ||
+      '';
+      const rawPlaying =
+      audioMetrics?.isPlaying ??
+      audioMetrics?.is_playing ??
+      audioMetrics?.playing;
+      const rawPaused = audioMetrics?.paused ?? audioMetrics?.is_paused;
+      const isPlaying =
+      typeof rawPlaying === 'boolean'
+      ? rawPlaying
+      : typeof rawPaused === 'boolean'
+      ? !rawPaused
+      : false;
+      const currentIndex =
+      typeof audioMetrics?.currentIndex === 'number'
+      ? audioMetrics.currentIndex
+      : typeof audioMetrics?.current_index === 'number'
+      ? audioMetrics.current_index
+      : -1;
+      const trackCount =
+      typeof audioMetrics?.trackCount === 'number'
+      ? audioMetrics.trackCount
+      : typeof audioMetrics?.track_count === 'number'
+      ? audioMetrics.track_count
+      : 0;
+      let track: Metadata | undefined = trackPath
+      ? this.findTrackByNormalizedPath(trackPath)
+      : undefined;
+      if (!track && currentIndex >= 0 && (isPlaying || trackCount > 0)) {
+        const activeName = this.playlistStore.getActivePlaylistName();
+        const activeTracks = activeName
+        ? this.playlistStore.getPlaylistTracks(activeName)
+        : [];
+        if (currentIndex < activeTracks.length) {
+          track = activeTracks[currentIndex];
+        } else {
+          for (const plName of this.playlistStore.getPlaylistNames()) {
+            const plTracks = this.playlistStore.getPlaylistTracks(plName);
+            if (currentIndex < plTracks.length) {
+              track = plTracks[currentIndex];
+              this.playlistStore.setActivePlaylistName(plName);
+              break;
+            }
+          }
+        }
+      }
+      const currentTime =
+      audioMetrics?.currentTime ??
+      audioMetrics?.current_time ??
+      audioMetrics?.position ??
+      timeMetrics.currentTime ??
+      timeMetrics.current_time ??
+      timeMetrics.position ??
+      0;
+      const duration =
+      audioMetrics?.duration ??
+      audioMetrics?.totalTime ??
+      audioMetrics?.total_time ??
+      timeMetrics.duration ??
+      timeMetrics.totalTime ??
+      timeMetrics.total_time ??
+      track?.duration ??
+      0;
+      const isPaused =
+      typeof rawPaused === 'boolean' ? rawPaused : Boolean(track) && !isPlaying;
+      const isAudioActive =
+      Boolean(track) && (isPlaying || isPaused || currentTime > 0 || trackCount > 0);
+      if (audioMetrics && isAudioActive && track) {
+        console.log('🎵 [SyncService] Активный аудиопоток:', audioMetrics, track);
         this.playbackManager.syncInitialType('music');
-        let trackPath = audioMetrics.currentTrackPath;
-        if (!trackPath && audioMetrics.currentTrack) {
-          trackPath = audioMetrics.currentTrack;
-        }
-        if (!trackPath && musicStatus.currentTrackPath) {
-          trackPath = musicStatus.currentTrackPath;
-        }
-        if (!trackPath && musicStatus.currentTrack) {
-          trackPath = musicStatus.currentTrack;
-        }
-        if (!trackPath) {
-          console.log(
-            '🗒️ [SyncService] Путь к треку отсутствует, пропуск синхронизации',
-          );
-          return;
-        }
-        const track = this.findTrackByNormalizedPath(trackPath);
-        console.log('🗂️ [SyncService] Поиск метаданных трека:', track);
-        if (!track) {
-          console.warn('⚠️ [SyncService] Метаданные трека не найдены');
-          return;
-        }
+        this.playbackManager['isAudioPaused'] = !isPlaying;
         this.musicStore.setCurrentTrack(track);
         await this.hydratePlaylistForTrack(track);
         this.playbackManager['mediaPlayer'].updateMediaInfo(
-          track.title,
-          track.artist,
-          undefined,
-          'music',
-          track.album,
+        track.title,
+        track.artist,
+        undefined,
+        'music',
+        track.album,
         );
-        this.playbackManager['mediaPlayer'].setPlayState(
-          audioMetrics.isPlaying ?? true,
-        );
+        this.playbackManager['mediaPlayer'].setPlayState(isPlaying);
         this.playbackManager['mediaPlayer'].updateProgress(
-          audioMetrics.currentTime,
-          audioMetrics.duration,
+        currentTime,
+        duration,
         );
         this.playbackManager.startPolling(track.filePath);
       } else {
-        console.log('🗒️ [SyncService] Активного воспроизведения нет.');
+        console.log('🗒️ [SyncService] Активного воспроизведения нет.', audioMetrics);
       }
     } catch (error) {
       console.error('❌ [SyncService] Ошибка синхронизации:', error);
@@ -103,16 +160,16 @@ export class InitialPlaybackSyncService {
   private findTrackByNormalizedPath(path: string): Metadata | undefined {
     const target = this.normalizePath(path);
     return this.musicStore
-      .getAllTracks()
-      .find((t) => this.normalizePath(t.filePath) === target);
+    .getAllTracks()
+    .find((t) => this.normalizePath(t.filePath) === target);
   }
 
   private async loadPlaylistsFromServer(): Promise<void> {
     try {
       const playlists = await this.musicApiClient.getPlaylists();
       console.log(
-        '📚 [SyncService] Получено плейлистов с сервера:',
-        playlists.length,
+      '📚 [SyncService] Получено плейлистов с сервера:',
+      playlists.length,
       );
       for (const pl of playlists) {
         if (!this.playlistStore.getPlaylist(pl.name)) {
@@ -160,7 +217,7 @@ export class InitialPlaybackSyncService {
         const paths: string[] = full.tracks.map((t: any) => t.file_path);
         const target = this.normalizePath(track.filePath);
         const idx = paths.findIndex(
-          (p: string) => this.normalizePath(p) === target,
+        (p: string) => this.normalizePath(p) === target,
         );
         if (idx < 0) continue;
         const tracks: Metadata[] = [];
@@ -170,23 +227,23 @@ export class InitialPlaybackSyncService {
         }
         if (tracks.length === 0) continue;
         const realIndex = tracks.findIndex(
-          (t) => this.normalizePath(t.filePath) === target,
+        (t) => this.normalizePath(t.filePath) === target,
         );
         if (realIndex < 0) continue;
         this.playlistStore.setActivePlaylistName(pl.name);
         this.playbackManager['currentPlaylist'] = tracks;
         this.playbackManager['currentTrackIndex'] = realIndex;
         console.log(
-          '📚 [SyncService] Плейлист восстановлен:',
-          pl.name,
-          'индекс',
-          realIndex,
+        '📚 [SyncService] Плейлист восстановлен:',
+        pl.name,
+        'индекс',
+        realIndex,
         );
         return;
       }
       console.log(
-        '🗒️ [SyncService] Активный трек не найден ни в одном плейлисте:',
-        track.filePath,
+      '🗒️ [SyncService] Активный трек не найден ни в одном плейлисте:',
+      track.filePath,
       );
     } catch (e) {
       console.warn('⚠️ [SyncService] Не удалось восстановить плейлист:', e);

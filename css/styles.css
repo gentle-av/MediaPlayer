@@ -25,6 +25,7 @@
 @import 'modals/confirm-dialog.css';
 @import 'modals/video-close-modal.css';
 @import 'modals/album-library-progress.css';
+@import 'modals/playlist-modal-dynamic.css';
 @import 'search/search.css';
 @import 'search/search-wrapper.css';
 @import 'search/search-popup.css';

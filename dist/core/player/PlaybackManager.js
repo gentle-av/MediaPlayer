@@ -233,18 +233,52 @@ export class PlaybackManager {
             isPollingTickActive = true;
             try {
                 const activeType = this.currentType;
-                const responseData = activeType === 'video'
-                    ? await this.videoApiClient.getVideoStatus(targetPath)
-                    : await this.musicApiClient.getPlaybackState();
+                let responseData = null;
+                let timeResponse = null;
+                if (activeType === 'video') {
+                    responseData = await this.videoApiClient.getVideoStatus(targetPath);
+                }
+                else {
+                    [responseData, timeResponse] = await Promise.all([
+                        this.musicApiClient.getPlaybackState(),
+                        this.musicApiClient.getAudioTimeInfo(),
+                    ]);
+                }
                 if (responseData && this.currentType !== 'none') {
                     const metrics = responseData.data || responseData;
-                    const current = metrics.currentTime;
-                    const total = metrics.duration;
+                    const timeMetrics = timeResponse?.data || timeResponse || {};
+                    const current = metrics.currentTime ??
+                        metrics.current_time ??
+                        metrics.position ??
+                        timeMetrics.currentTime ??
+                        timeMetrics.current_time ??
+                        timeMetrics.position;
+                    const total = metrics.duration ??
+                        metrics.totalTime ??
+                        metrics.total_time ??
+                        timeMetrics.duration ??
+                        timeMetrics.totalTime ??
+                        timeMetrics.total_time ??
+                        this.currentPlaylist[this.currentTrackIndex]?.duration;
                     if (this.currentType === 'music') {
+                        const rawPlaying = metrics.isPlaying ?? metrics.is_playing ?? metrics.playing;
+                        const rawPaused = metrics.paused ?? metrics.is_paused;
+                        if (typeof rawPlaying === 'boolean' ||
+                            typeof rawPaused === 'boolean') {
+                            const playing = typeof rawPlaying === 'boolean' ? rawPlaying : !rawPaused;
+                            this.isAudioPaused = !playing;
+                            this.mediaPlayer.setPlayState(playing);
+                        }
                         let nextTrack;
                         let nextIndex = -1;
                         const rawTrackPath = metrics.currentTrackPath ||
+                            metrics.current_track_path ||
                             metrics.currentTrack ||
+                            metrics.current_track ||
+                            metrics.currentFile ||
+                            metrics.current_file ||
+                            metrics.filePath ||
+                            metrics.file_path ||
                             responseData.currentTrackPath ||
                             responseData.currentTrack;
                         if (typeof rawTrackPath === 'string' && rawTrackPath.length > 0) {
@@ -256,13 +290,17 @@ export class PlaybackManager {
                                 nextTrack = this.currentPlaylist[foundIdx];
                             }
                         }
+                        const metricIndex = typeof metrics.currentIndex === 'number'
+                            ? metrics.currentIndex
+                            : typeof metrics.current_index === 'number'
+                                ? metrics.current_index
+                                : -1;
                         if (!nextTrack &&
-                            typeof metrics.currentIndex === 'number' &&
-                            metrics.currentIndex !== this.currentTrackIndex &&
-                            metrics.currentIndex >= 0 &&
-                            metrics.currentIndex < this.currentPlaylist.length) {
-                            nextIndex = metrics.currentIndex;
-                            nextTrack = this.currentPlaylist[metrics.currentIndex];
+                            metricIndex >= 0 &&
+                            metricIndex !== this.currentTrackIndex &&
+                            metricIndex < this.currentPlaylist.length) {
+                            nextIndex = metricIndex;
+                            nextTrack = this.currentPlaylist[metricIndex];
                         }
                         if (nextTrack && nextIndex >= 0) {
                             this.currentTrackIndex = nextIndex;

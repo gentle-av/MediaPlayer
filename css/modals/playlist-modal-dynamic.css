@@ -1,4 +1,67 @@
+.playlist-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.playlist-shuffle-btn {
+  flex: 0 0 auto;
+  margin-right: auto;
+  padding: 6px 14px;
+  border-radius: 6px;
+  background: var(--bg1);
+  color: var(--fg1);
+  border: 1px solid var(--bg3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 0.8rem;
+  transition: all 0.2s ease;
+}
+
+.playlist-shuffle-btn:hover {
+  background: var(--bg3);
+  border-color: var(--yellow);
+  color: var(--yellow);
+  transform: translateY(-1px);
+}
+
+.playlist-shuffle-btn:active {
+  transform: translateY(0);
+}
+
+.playlist-shuffle-btn svg {
+  flex-shrink: 0;
+}
+
 .dynamic-clear-playlist-btn {
+  flex: 0 0 auto;
+  padding: 6px 14px;
+  border-radius: 6px;
   background: var(--red);
   color: var(--bg0);
+  border: 1px solid var(--red);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  transition: all 0.2s ease;
+}
+
+.dynamic-clear-playlist-btn:hover {
+  background: #ff6b5a;
+  border-color: #ff6b5a;
+  color: var(--bg0);
+  transform: translateY(-1px);
+}
+
+.dynamic-clear-playlist-btn:active {
+  transform: translateY(0);
 }

@@ -269,9 +269,9 @@ export class PlaylistModal {
     }
     createFooter() {
         const footerElement = document.createElement('div');
-        footerElement.className = 'modal-album-actions album-modal-custom-footer';
+        footerElement.className = 'modal-album-actions album-modal-custom-footer playlist-modal-footer';
         const shuffleBtn = document.createElement('button');
-        shuffleBtn.className = 'modal-add-btn';
+        shuffleBtn.className = 'playlist-shuffle-btn';
         shuffleBtn.innerHTML = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round"
