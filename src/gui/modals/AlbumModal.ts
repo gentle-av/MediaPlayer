@@ -4,12 +4,15 @@ import { MusicStore } from '../../core/store/MusicStore.js';
 import { PlaylistStore } from '../../core/store/PlaylistStore.js';
 import { AlbumControlsPanel } from '../components/AlbumControlsPanel.js';
 import { AlbumDeleteConfirmModal } from './AlbumDeleteConfirmModal.js';
+import { ContextMenu } from '../menu/ContextMenu.js';
+import { ToastService } from '../components/ToastService.js';
 
 export class AlbumModal {
 
   private modalElement: HTMLElement | null = null;
   private draggedRow: HTMLElement | null = null;
   private currentGeneratedCoverUrl: string | null = null;
+  private contextMenu = new ContextMenu();
 
   constructor(
 
@@ -56,6 +59,7 @@ export class AlbumModal {
   }
 
   public close(): void {
+    this.contextMenu.close();
     if (this.currentGeneratedCoverUrl) {
       URL.revokeObjectURL(this.currentGeneratedCoverUrl);
       this.currentGeneratedCoverUrl = null;
@@ -181,6 +185,16 @@ export class AlbumModal {
         await this.playlistStore.syncWithServer('Избранное');
         await this.playbackManager.playMusic(track, this.albumTracks);
       });
+      row.addEventListener('contextmenu', (e) => {
+        this.contextMenu.show(e, [
+        {
+          label: 'Добавить в плейлист',
+          action: async () => {
+            await this.addSingleTrackToPlaylist(track);
+          },
+        },
+        ]);
+      });
       this.setupDragAndDropEvents(row, tableContainer);
       tableContainer.appendChild(row);
     });
@@ -255,6 +269,29 @@ export class AlbumModal {
         }
       });
     });
+  }
+
+  private async addSingleTrackToPlaylist(track: Metadata): Promise<void> {
+    const activePlaylistName =
+    this.playlistStore.getActivePlaylistName() || 'Избранное';
+    if (!this.playlistStore.getPlaylist(activePlaylistName)) {
+      this.playlistStore.createPlaylist(activePlaylistName);
+    }
+    if (
+    this.playlistStore.playlistHasTrack(activePlaylistName, track.filePath)
+    ) {
+      ToastService.getInstance().show('Трек уже есть в плейлисте', 'info');
+      return;
+    }
+    this.playlistStore.addTrackToPlaylist(activePlaylistName, track.filePath);
+    await this.playlistStore.syncWithServer(activePlaylistName);
+    const updatedTracks =
+    this.playlistStore.getPlaylistTracks(activePlaylistName);
+    this.playbackManager.updatePlaylistOrder(updatedTracks);
+    ToastService.getInstance().show(
+    `Трек «${track.title}» добавлен в плейлист`,
+    'success',
+    );
   }
 
   private formatTime(seconds: number): string {

@@ -1,6 +1,6 @@
 .dynamic-context-menu {
   position: fixed;
-  z-index: 10005;
+  z-index: 10030;
   background: var(--bg1);
   border: 1px solid var(--bg3);
   border-radius: 12px;
