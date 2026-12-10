@@ -15,6 +15,7 @@ import { AlbumDeleteConfirmModal } from '../../gui/modals/AlbumDeleteConfirmModa
 import { BookStore } from '../store/BookStore.js';
 
 export class Application {
+
   private mainContainer: HTMLElement | null;
   private mainFrame: MainFrame;
   private musicStore: MusicStore;
@@ -39,38 +40,39 @@ export class Application {
     this.playlistStore = new PlaylistStore(this.musicStore);
     this.player = new Player();
     this.playbackManager = new PlaybackManager(
-      this.player,
-      this.musicStore,
-      this.videoStore,
+    this.player,
+    this.musicStore,
+    this.videoStore,
+    this.playlistStore,
     );
     this.tvPlaybackManager = new TvPlaybackManager(new TvApiClient());
     this.audioOutputManager = new AudioOutputManager(
-      new AudioOutputApiClient(),
+    new AudioOutputApiClient(),
     );
     this.bookStore = new BookStore();
     this.clearModal = new PlaylistClearConfirmModal();
     this.deleteAlbumModal = new AlbumDeleteConfirmModal();
     this.mainFrame = new MainFrame(
-      this.musicStore,
-      this.videoStore,
-      this.bookStore,
-      this.playlistStore,
-      this.playbackManager,
-      this.player,
-      this.tvPlaybackManager,
-      this.audioOutputManager,
-      this.clearModal,
-      this.deleteAlbumModal,
+    this.musicStore,
+    this.videoStore,
+    this.bookStore,
+    this.playlistStore,
+    this.playbackManager,
+    this.player,
+    this.tvPlaybackManager,
+    this.audioOutputManager,
+    this.clearModal,
+    this.deleteAlbumModal,
     );
     this.initialPlaybackSyncService = new InitialPlaybackSyncService(
-      this.playbackManager,
-      this.musicStore,
-      this.playlistStore,
+    this.playbackManager,
+    this.musicStore,
+    this.playlistStore,
     );
     this.hashRouter = new HashRouter();
     this.render();
     this.initialize().catch((error) =>
-      console.error('❌ [Application] Ошибка инициализации:', error),
+    console.error('❌ [Application] Ошибка инициализации:', error),
     );
   }
 
@@ -81,11 +83,11 @@ export class Application {
       const appElement = this.mainFrame.render();
       this.mainContainer.appendChild(appElement);
       console.log(
-        '✅ [Application] Разметка MainFrame успешно добавлена в DOM-дерево.',
+      '✅ [Application] Разметка MainFrame успешно добавлена в DOM-дерево.',
       );
     } else {
       console.error(
-        '❌ [Application] Критическая ошибка: Контейнер #main не обнаружен на странице!',
+      '❌ [Application] Критическая ошибка: Контейнер #main не обнаружен на странице!',
       );
     }
   }
@@ -94,11 +96,12 @@ export class Application {
     console.log('⏳ [Application] Ожидание загрузки данных с серверов...');
     await this.mainFrame.initialize();
     console.log(
-      '📦 [Application] Данные MainFrame загружены. Запуск InitialPlaybackSyncService...',
+    '📦 [Application] Данные MainFrame загружены. Запуск InitialPlaybackSyncService...',
     );
     await this.initialPlaybackSyncService.syncPlaybackState();
+    this.playbackManager.startBackgroundSync();
     console.log(
-      '✨ [Application] Асинхронная синхронизация плейбека завершена.',
+    '✨ [Application] Асинхронная синхронизация плейбека завершена.',
     );
   }
 }

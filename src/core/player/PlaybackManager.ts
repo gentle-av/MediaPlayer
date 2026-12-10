@@ -1,6 +1,7 @@
 import { Config } from '../config/Config.js';
 import { IMediaPlayer } from './IMediaPlayer.js';
 import { MusicStore } from '../store/MusicStore.js';
+import { PlaylistStore } from '../store/PlaylistStore.js'
 import { VideoStore } from '../store/VideoStore.js';
 import { VideoItem } from '../entities/video/VideoItem.js';
 import { Metadata } from '../entities/music/Metadata.js';
@@ -12,6 +13,7 @@ export class PlaybackManager {
 
   private currentType: PlaybackType = 'none';
   private pollingIntervalId: number | null = null;
+  private backgroundSyncIntervalId: number | null = null;
   private isAudioPaused = false;
   private currentVideoPath = '';
   private currentPlaylist: Metadata[] = [];
@@ -28,9 +30,287 @@ export class PlaybackManager {
   private musicStore: MusicStore,
 
   private videoStore: VideoStore,
+
+  private playlistStore: PlaylistStore,
   ) {
     this.musicApiClient = new MusicApiClient();
     this.videoApiClient = new VideoApiClient();
+  }
+
+  public startBackgroundSync(): void {
+    if (this.backgroundSyncIntervalId) {
+      clearTimeout(this.backgroundSyncIntervalId);
+      this.backgroundSyncIntervalId = null;
+    }
+    let isChecking = false;
+    const checkServerPlayback = async () => {
+      if (this.currentType !== 'none' || isChecking) {
+        this.backgroundSyncIntervalId = window.setTimeout(
+        checkServerPlayback,
+        2000,
+        );
+        return;
+      }
+      isChecking = true;
+      try {
+        const [videoStatus, musicStatus, audioTimeStatus] = await Promise.all([
+        this.videoApiClient.getVideoStatus(''),
+        this.musicApiClient.getPlaybackState(),
+        this.musicApiClient.getAudioTimeInfo(),
+        ]);
+        if ((this.currentType as PlaybackType) !== 'none') {
+          return;
+        }
+        if (
+        videoStatus &&
+        (videoStatus.playing === true ||
+        videoStatus.isPlaying === true ||
+        videoStatus.paused === true)
+        ) {
+          const videoPath = videoStatus.path || videoStatus.currentFile || '';
+          const videoFileName =
+          videoPath.split('/').pop() || 'Видео-трансляция';
+          this.currentType = 'video';
+          this.currentVideoPath = videoPath;
+          this.trackEndHandled = false;
+          this.mediaPlayer.setVisibility(true);
+          this.mediaPlayer.updateMediaInfo(
+          videoFileName,
+          'Видео-трансляция',
+          videoPath,
+          'video',
+          );
+          this.mediaPlayer.setPlayState(!videoStatus.paused);
+          this.startPolling(videoPath);
+          return;
+        }
+        const audioMetrics = musicStatus?.data || musicStatus;
+        const timeMetrics = audioTimeStatus?.data || audioTimeStatus || {};
+        if (audioMetrics) {
+          const restored = await this.tryRestoreAudioFromMetrics(
+          musicStatus,
+          audioMetrics,
+          timeMetrics,
+          );
+          if (restored) {
+            return;
+          }
+        }
+      } catch (error) {
+        console.warn(error);
+      } finally {
+        isChecking = false;
+        this.backgroundSyncIntervalId = window.setTimeout(
+        checkServerPlayback,
+        2000,
+        );
+      }
+    };
+    this.backgroundSyncIntervalId = window.setTimeout(
+    checkServerPlayback,
+    1000,
+    );
+  }
+
+  private async tryRestoreAudioFromMetrics(
+  musicStatus: any,
+  audioMetrics: any,
+  timeMetrics: any,
+  ): Promise<boolean> {
+    const trackPath =
+    audioMetrics?.currentTrackPath ||
+    audioMetrics?.current_track_path ||
+    audioMetrics?.currentTrack ||
+    audioMetrics?.current_track ||
+    audioMetrics?.currentFile ||
+    audioMetrics?.current_file ||
+    audioMetrics?.filePath ||
+    audioMetrics?.file_path ||
+    audioMetrics?.path ||
+    musicStatus?.currentTrackPath ||
+    musicStatus?.current_track ||
+    '';
+    const rawPlaying =
+    audioMetrics?.isPlaying ??
+    audioMetrics?.is_playing ??
+    audioMetrics?.playing;
+    const rawPaused = audioMetrics?.paused ?? audioMetrics?.is_paused;
+    const rawState =
+    typeof audioMetrics?.state === 'string'
+    ? audioMetrics.state.toLowerCase()
+    : '';
+    const rawTrackCount =
+    typeof audioMetrics?.trackCount === 'number'
+    ? audioMetrics.trackCount
+    : typeof audioMetrics?.track_count === 'number'
+    ? audioMetrics.track_count
+    : undefined;
+    if (
+    rawState === 'stopped' ||
+    rawState === 'idle' ||
+    rawTrackCount === 0 ||
+    (rawPlaying === false && rawPaused !== true)
+    ) {
+      return false;
+    }
+    const isPlaying =
+    typeof rawPlaying === 'boolean'
+    ? rawPlaying
+    : typeof rawPaused === 'boolean'
+    ? !rawPaused
+    : false;
+    const currentIndex =
+    typeof audioMetrics?.currentIndex === 'number'
+    ? audioMetrics.currentIndex
+    : typeof audioMetrics?.current_index === 'number'
+    ? audioMetrics.current_index
+    : -1;
+    const currentTime =
+    audioMetrics?.currentTime ??
+    audioMetrics?.current_time ??
+    audioMetrics?.position ??
+    timeMetrics.currentTime ??
+    timeMetrics.current_time ??
+    timeMetrics.position ??
+    0;
+    const hasActiveServerAudio = isPlaying || rawPaused === true;
+    if (!hasActiveServerAudio) {
+      return false;
+    }
+    const norm = (p: string) =>
+    p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+    let track: Metadata | undefined = trackPath
+    ? this.musicStore
+    .getAllTracks()
+    .find((t) => norm(t.filePath) === norm(trackPath))
+    : undefined;
+    if (!track && currentIndex >= 0) {
+      await this.syncPlaylistsFromServer();
+      const activeName = this.playlistStore.getActivePlaylistName();
+      const activeTracks =
+      activeName && this.playlistStore.getPlaylist(activeName)
+      ? this.playlistStore.getPlaylistTracks(activeName)
+      : [];
+      if (currentIndex < activeTracks.length) {
+        track = activeTracks[currentIndex];
+      } else {
+        for (const plName of this.playlistStore.getPlaylistNames()) {
+          const plTracks = this.playlistStore.getPlaylistTracks(plName);
+          if (currentIndex < plTracks.length) {
+            track = plTracks[currentIndex];
+            this.playlistStore.setActivePlaylistName(plName);
+            break;
+          }
+        }
+      }
+    }
+    const duration =
+    audioMetrics?.duration ??
+    audioMetrics?.totalTime ??
+    audioMetrics?.total_time ??
+    timeMetrics.duration ??
+    timeMetrics.totalTime ??
+    timeMetrics.total_time ??
+    track?.duration ??
+    0;
+    if (!track) {
+      return false;
+    }
+    await this.hydratePlaylistFromServerForTrack(track);
+    if ((this.currentType as PlaybackType) !== 'none') {
+      return false;
+    }
+    this.currentType = 'music';
+    this.isAudioPaused = !isPlaying;
+    this.trackEndHandled = false;
+    this.musicStore.setCurrentTrack(track);
+    this.mediaPlayer.setVisibility(true);
+    this.mediaPlayer.updateMediaInfo(
+    track.title,
+    track.artist,
+    undefined,
+    'music',
+    track.album,
+    );
+    this.mediaPlayer.setPlayState(isPlaying);
+    this.mediaPlayer.updateProgress(currentTime, duration);
+    this.startPolling(track.filePath);
+    return true;
+  }
+
+  private async syncPlaylistsFromServer(): Promise<void> {
+    const norm = (p: string) =>
+    p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+    try {
+      const playlists = await this.musicApiClient.getPlaylists();
+      for (const pl of playlists) {
+        if (!this.playlistStore.getPlaylist(pl.name)) {
+          this.playlistStore.createPlaylist(pl.name);
+        }
+        const full = await this.musicApiClient.getPlaylist(pl.name);
+        if (!full?.tracks) continue;
+        const paths: string[] = full.tracks.map((t: any) => t.file_path);
+        this.playlistStore.clearPlaylist(pl.name);
+        const validPaths: string[] = [];
+        for (const p of paths) {
+          const meta = this.musicStore
+          .getAllTracks()
+          .find((t) => norm(t.filePath) === norm(p));
+          if (meta) {
+            validPaths.push(meta.filePath);
+          }
+        }
+        if (validPaths.length > 0) {
+          this.playlistStore.addTracksToPlaylist(pl.name, validPaths);
+        }
+      }
+    } catch (error) {
+      console.warn(error);
+    }
+  }
+
+  private async hydratePlaylistFromServerForTrack(
+  track: Metadata,
+  ): Promise<void> {
+    const norm = (p: string) =>
+    p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+    const target = norm(track.filePath);
+    try {
+      const playlists = await this.musicApiClient.getPlaylists();
+      for (const pl of playlists) {
+        const full = await this.musicApiClient.getPlaylist(pl.name);
+        if (!full?.tracks) continue;
+        const paths: string[] = full.tracks.map((t: any) => t.file_path);
+        const idx = paths.findIndex((p: string) => norm(p) === target);
+        if (idx < 0) continue;
+        const tracks: Metadata[] = [];
+        for (const p of paths) {
+          const meta = this.musicStore
+          .getAllTracks()
+          .find((t) => norm(t.filePath) === norm(p));
+          if (meta) tracks.push(meta);
+        }
+        if (tracks.length === 0) continue;
+        const realIndex = tracks.findIndex((t) => norm(t.filePath) === target);
+        if (realIndex < 0) continue;
+        if (!this.playlistStore.getPlaylist(pl.name)) {
+          this.playlistStore.createPlaylist(pl.name);
+        }
+        this.playlistStore.clearPlaylist(pl.name);
+        this.playlistStore.addTracksToPlaylist(
+        pl.name,
+        tracks.map((t) => t.filePath),
+        );
+        this.playlistStore.setActivePlaylistName(pl.name);
+        this.currentPlaylist = tracks;
+        this.currentTrackIndex = realIndex;
+        return;
+      }
+    } catch (error) {
+      console.warn(error);
+    }
+    this.currentPlaylist = [track];
+    this.currentTrackIndex = 0;
   }
 
   public syncInitialType(type: PlaybackType): void {
@@ -261,6 +541,10 @@ export class PlaybackManager {
   }
 
   public dispose(): void {
+    if (this.backgroundSyncIntervalId) {
+      clearTimeout(this.backgroundSyncIntervalId);
+      this.backgroundSyncIntervalId = null;
+    }
     this.stopCurrentPlayback();
   }
 
@@ -305,6 +589,10 @@ export class PlaybackManager {
           this.musicApiClient.getAudioTimeInfo(),
           ]);
         }
+        if (!responseData && (this.currentType as PlaybackType) !== 'none') {
+          this.stopCurrentPlayback();
+          return;
+        }
         if (responseData && (this.currentType as PlaybackType) !== 'none') {
           const metrics = responseData.data || responseData;
           const timeMetrics = timeResponse?.data || timeResponse || {};
@@ -337,10 +625,21 @@ export class PlaybackManager {
             const rawPlaying =
             metrics.isPlaying ?? metrics.is_playing ?? metrics.playing;
             const rawPaused = metrics.paused ?? metrics.is_paused;
-            const trackCount =
-            metrics.trackCount ?? metrics.track_count ?? this.currentPlaylist.length;
+            const rawState =
+            typeof metrics.state === 'string'
+            ? metrics.state.toLowerCase()
+            : '';
+            const rawTrackCount =
+            typeof metrics.trackCount === 'number'
+            ? metrics.trackCount
+            : typeof metrics.track_count === 'number'
+            ? metrics.track_count
+            : undefined;
             const isStoppedOnServer =
-            rawPlaying === false && rawPaused !== true && trackCount === 0;
+            rawState === 'stopped' ||
+            rawState === 'idle' ||
+            rawTrackCount === 0 ||
+            (rawPlaying === false && rawPaused !== true);
             if (isStoppedOnServer) {
               this.stopCurrentPlayback();
               return;

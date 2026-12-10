@@ -22,7 +22,7 @@ export class Application {
         this.videoStore = new VideoStore();
         this.playlistStore = new PlaylistStore(this.musicStore);
         this.player = new Player();
-        this.playbackManager = new PlaybackManager(this.player, this.musicStore, this.videoStore);
+        this.playbackManager = new PlaybackManager(this.player, this.musicStore, this.videoStore, this.playlistStore);
         this.tvPlaybackManager = new TvPlaybackManager(new TvApiClient());
         this.audioOutputManager = new AudioOutputManager(new AudioOutputApiClient());
         this.bookStore = new BookStore();
@@ -51,6 +51,7 @@ export class Application {
         await this.mainFrame.initialize();
         console.log('📦 [Application] Данные MainFrame загружены. Запуск InitialPlaybackSyncService...');
         await this.initialPlaybackSyncService.syncPlaybackState();
+        this.playbackManager.startBackgroundSync();
         console.log('✨ [Application] Асинхронная синхронизация плейбека завершена.');
     }
 }
