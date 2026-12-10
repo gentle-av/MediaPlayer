@@ -1,6 +1,8 @@
 import { Metadata } from '../entities/music/Metadata.js';
 import { MusicStore } from '../store/MusicStore.js';
 import { PlaybackManager } from '../player/PlaybackManager.js';
+import { Config } from '../config/Config.js';
+export type QuizAudioTarget = 'server' | 'client';
 
 export interface QuizQuestion {
   targetTrack: Metadata;
@@ -26,6 +28,9 @@ export class MelodyQuizEngine {
   private readonly snippetDuration = 10;
   private currentQuestion: QuizQuestion | null = null;
   private usedTrackPaths: Set<string> = new Set();
+  private audioTarget: QuizAudioTarget = 'client';
+  private clientAudio: HTMLAudioElement | null = null;
+  private clientStopTimerId: number | null = null;
 
   constructor(
 
@@ -33,6 +38,14 @@ export class MelodyQuizEngine {
 
   private readonly playbackManager: PlaybackManager,
   ) {}
+
+  public setAudioTarget(target: QuizAudioTarget): void {
+    this.audioTarget = target;
+  }
+
+  public getAudioTarget(): QuizAudioTarget {
+    return this.audioTarget;
+  }
 
   public reset(): void {
     this.score = 0;
@@ -142,18 +155,59 @@ export class MelodyQuizEngine {
   }
 
   public async stopGameAudio(): Promise<void> {
-    await this.playbackManager.stop();
+    this.stopClientAudio();
+    if (this.audioTarget === 'server') {
+      await this.playbackManager.stop();
+    }
   }
 
   private async playSnippet(
   track: Metadata,
   offsetSeconds: number,
   ): Promise<void> {
+    if (this.audioTarget === 'client') {
+      this.playClientSnippet(track, offsetSeconds);
+      return;
+    }
     await this.playbackManager.playMusic(track, [track]);
     if (offsetSeconds > 0) {
       window.setTimeout(() => {
         void this.playbackManager.seek(offsetSeconds);
       }, 350);
+    }
+  }
+
+  private playClientSnippet(track: Metadata, offsetSeconds: number): void {
+    this.stopClientAudio();
+    const baseUrl = Config.getConfig().baseUrl;
+    const streamUrl = `${baseUrl}/api/music/stream?path=${encodeURIComponent(track.filePath)}`;
+    const audio = new Audio(streamUrl);
+    this.clientAudio = audio;
+    audio.addEventListener(
+    'loadedmetadata',
+    () => {
+      if (offsetSeconds > 0 && offsetSeconds < audio.duration) {
+        audio.currentTime = offsetSeconds;
+      }
+      void audio.play().catch((err) => console.warn(err));
+    },
+    { once: true },
+    );
+    audio.load();
+    this.clientStopTimerId = window.setTimeout(() => {
+      this.stopClientAudio();
+    }, this.snippetDuration * 1000);
+  }
+
+  private stopClientAudio(): void {
+    if (this.clientStopTimerId !== null) {
+      window.clearTimeout(this.clientStopTimerId);
+      this.clientStopTimerId = null;
+    }
+    if (this.clientAudio) {
+      this.clientAudio.pause();
+      this.clientAudio.src = '';
+      this.clientAudio = null;
     }
   }
 

@@ -5,6 +5,7 @@ import { UiStateStore } from '../core/store/UiStateStore.js';
 import { PlaylistClearConfirmModal } from './modals/PlaylistClearConfirmModal.js';
 import { MusicStore } from '../core/store/MusicStore.js';
 import { ToastService } from './components/ToastService.js';
+import { MelodyQuizModal } from './modals/MelodyQuizModal.js';
 
 export class Header {
   constructor(
@@ -32,6 +33,7 @@ export class Header {
     brandContainer.className = 'header-brand';
     const iconWrapper = document.createElement('span');
     iconWrapper.className = 'header-brand-icon';
+    iconWrapper.title = 'Угадай мелодию';
     iconWrapper.innerHTML = `
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -39,6 +41,13 @@ export class Header {
     <polygon points="5 3 19 12 5 21 5 3"></polygon>
     </svg>
     `;
+    iconWrapper.addEventListener('click', () => {
+      const quizModal = new MelodyQuizModal(
+      this.musicStore,
+      this.playbackManager,
+      );
+      quizModal.open();
+    });
     const titleElement = document.createElement('span');
     titleElement.className = 'header-brand-title';
     titleElement.textContent = 'Mediateka';
