@@ -1,3 +1,4 @@
+import { Config } from '../config/Config.js';
 export class MelodyQuizEngine {
     constructor(musicStore, playbackManager) {
         this.musicStore = musicStore;
@@ -10,6 +11,15 @@ export class MelodyQuizEngine {
         this.snippetDuration = 10;
         this.currentQuestion = null;
         this.usedTrackPaths = new Set();
+        this.audioTarget = 'client';
+        this.clientAudio = null;
+        this.clientStopTimerId = null;
+    }
+    setAudioTarget(target) {
+        this.audioTarget = target;
+    }
+    getAudioTarget() {
+        return this.audioTarget;
     }
     reset() {
         this.score = 0;
@@ -100,14 +110,49 @@ export class MelodyQuizEngine {
         await this.playSnippet(this.currentQuestion.targetTrack, this.currentQuestion.startOffsetSeconds);
     }
     async stopGameAudio() {
-        await this.playbackManager.stop();
+        this.stopClientAudio();
+        if (this.audioTarget === 'server') {
+            await this.playbackManager.stop();
+        }
     }
     async playSnippet(track, offsetSeconds) {
+        if (this.audioTarget === 'client') {
+            this.playClientSnippet(track, offsetSeconds);
+            return;
+        }
         await this.playbackManager.playMusic(track, [track]);
         if (offsetSeconds > 0) {
             window.setTimeout(() => {
                 void this.playbackManager.seek(offsetSeconds);
             }, 350);
+        }
+    }
+    playClientSnippet(track, offsetSeconds) {
+        this.stopClientAudio();
+        const baseUrl = Config.getConfig().baseUrl;
+        const streamUrl = `${baseUrl}/api/music/stream?path=${encodeURIComponent(track.filePath)}`;
+        const audio = new Audio(streamUrl);
+        this.clientAudio = audio;
+        audio.addEventListener('loadedmetadata', () => {
+            if (offsetSeconds > 0 && offsetSeconds < audio.duration) {
+                audio.currentTime = offsetSeconds;
+            }
+            void audio.play().catch((err) => console.warn(err));
+        }, { once: true });
+        audio.load();
+        this.clientStopTimerId = window.setTimeout(() => {
+            this.stopClientAudio();
+        }, this.snippetDuration * 1000);
+    }
+    stopClientAudio() {
+        if (this.clientStopTimerId !== null) {
+            window.clearTimeout(this.clientStopTimerId);
+            this.clientStopTimerId = null;
+        }
+        if (this.clientAudio) {
+            this.clientAudio.pause();
+            this.clientAudio.src = '';
+            this.clientAudio = null;
         }
     }
     pickDistractors(allTracks, target) {

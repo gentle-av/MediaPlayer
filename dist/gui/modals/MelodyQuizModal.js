@@ -89,6 +89,31 @@ export class MelodyQuizModal {
         desc.className = 'melody-quiz-desc';
         desc.textContent =
             'Прозвучит 10-секундный фрагмент случайного трека из вашей медиатеки. Выберите правильный вариант как можно быстрее.';
+        const targetGroup = document.createElement('div');
+        targetGroup.className = 'melody-quiz-target-group';
+        const clientBtn = document.createElement('button');
+        clientBtn.type = 'button';
+        clientBtn.className = 'melody-quiz-target-btn';
+        clientBtn.textContent = 'На клиенте';
+        const serverBtn = document.createElement('button');
+        serverBtn.type = 'button';
+        serverBtn.className = 'melody-quiz-target-btn';
+        serverBtn.textContent = 'На сервере';
+        const syncTargetButtons = () => {
+            const current = this.engine.getAudioTarget();
+            clientBtn.classList.toggle('active', current === 'client');
+            serverBtn.classList.toggle('active', current === 'server');
+        };
+        clientBtn.addEventListener('click', () => {
+            this.engine.setAudioTarget('client');
+            syncTargetButtons();
+        });
+        serverBtn.addEventListener('click', () => {
+            this.engine.setAudioTarget('server');
+            syncTargetButtons();
+        });
+        syncTargetButtons();
+        targetGroup.append(clientBtn, serverBtn);
         const modeToggle = document.createElement('label');
         modeToggle.className = 'melody-quiz-mode-toggle';
         const checkbox = document.createElement('input');
@@ -106,7 +131,7 @@ export class MelodyQuizModal {
         startBtn.addEventListener('click', () => {
             void this.startNextRound();
         });
-        intro.append(desc, modeToggle, startBtn);
+        intro.append(desc, targetGroup, modeToggle, startBtn);
         this.bodyContainer.appendChild(intro);
     }
     async startNextRound() {
