@@ -11,11 +11,30 @@ export class Header {
     render() {
         const header = document.createElement('header');
         header.className = 'app-header';
+        const brandSection = this.createBrand();
         const controlsSection = document.createElement('div');
         controlsSection.className = 'header-controls-section';
         controlsSection.appendChild(this.createSearch());
-        header.appendChild(controlsSection);
+        header.append(brandSection, controlsSection);
         return header;
+    }
+    createBrand() {
+        const brandContainer = document.createElement('div');
+        brandContainer.className = 'header-brand';
+        const iconWrapper = document.createElement('span');
+        iconWrapper.className = 'header-brand-icon';
+        iconWrapper.innerHTML = `
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round">
+    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+    </svg>
+    `;
+        const titleElement = document.createElement('span');
+        titleElement.className = 'header-brand-title';
+        titleElement.textContent = 'Mediateka';
+        brandContainer.append(iconWrapper, titleElement);
+        return brandContainer;
     }
     togglePlaylistButtonVisibility(isVisible) {
         const playlistBtn = document.getElementById('headerPlaylistBtn');
