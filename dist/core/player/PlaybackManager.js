@@ -247,6 +247,15 @@ export class PlaybackManager {
                 if (responseData && this.currentType !== 'none') {
                     const metrics = responseData.data || responseData;
                     const timeMetrics = timeResponse?.data || timeResponse || {};
+                    if (this.currentType === 'video') {
+                        const isVideoAlive = metrics.playing === true ||
+                            metrics.isPlaying === true ||
+                            metrics.paused === true;
+                        if (!isVideoAlive) {
+                            this.stopCurrentPlayback();
+                            return;
+                        }
+                    }
                     const current = metrics.currentTime ??
                         metrics.current_time ??
                         metrics.position ??
@@ -263,6 +272,12 @@ export class PlaybackManager {
                     if (this.currentType === 'music') {
                         const rawPlaying = metrics.isPlaying ?? metrics.is_playing ?? metrics.playing;
                         const rawPaused = metrics.paused ?? metrics.is_paused;
+                        const trackCount = metrics.trackCount ?? metrics.track_count ?? this.currentPlaylist.length;
+                        const isStoppedOnServer = rawPlaying === false && rawPaused !== true && trackCount === 0;
+                        if (isStoppedOnServer) {
+                            this.stopCurrentPlayback();
+                            return;
+                        }
                         if (typeof rawPlaying === 'boolean' ||
                             typeof rawPaused === 'boolean') {
                             const playing = typeof rawPlaying === 'boolean' ? rawPlaying : !rawPaused;
