@@ -653,6 +653,8 @@ export class PlaybackManager {
               this.isAudioPaused = !playing;
               this.mediaPlayer.setPlayState(playing);
             }
+            const norm = (p: string) =>
+            p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
             let nextTrack: Metadata | undefined;
             let nextIndex = -1;
             const rawTrackPath =
@@ -667,8 +669,6 @@ export class PlaybackManager {
             responseData.currentTrackPath ||
             responseData.currentTrack;
             if (typeof rawTrackPath === 'string' && rawTrackPath.length > 0) {
-              const norm = (p: string) =>
-              p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
               const targetNorm = norm(rawTrackPath);
               const foundIdx = this.currentPlaylist.findIndex(
               (t) => norm(t.filePath) === targetNorm,
@@ -676,6 +676,15 @@ export class PlaybackManager {
               if (foundIdx >= 0 && foundIdx !== this.currentTrackIndex) {
                 nextIndex = foundIdx;
                 nextTrack = this.currentPlaylist[foundIdx];
+              } else if (foundIdx < 0) {
+                const storeTrack = this.musicStore
+                .getAllTracks()
+                .find((t) => norm(t.filePath) === targetNorm);
+                if (storeTrack) {
+                  await this.hydratePlaylistFromServerForTrack(storeTrack);
+                  nextTrack = storeTrack;
+                  nextIndex = this.currentTrackIndex;
+                }
               }
             }
             if (nextTrack && nextIndex >= 0) {
