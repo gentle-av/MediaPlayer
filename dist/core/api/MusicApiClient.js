@@ -418,5 +418,18 @@ export class MusicApiClient extends BaseApiClient {
             return false;
         }
     }
+    async playNextWaveTrack() {
+        try {
+            const response = await this.request('api/audio/wave/next', { method: 'POST' });
+            if (response.status === 200 && response.data?.success && response.data.next_track) {
+                return response.data.next_track;
+            }
+            return null;
+        }
+        catch (error) {
+            console.error('[MusicApiClient] playNextWaveTrack failed:', error);
+            return null;
+        }
+    }
 }
 //# sourceMappingURL=MusicApiClient.js.map

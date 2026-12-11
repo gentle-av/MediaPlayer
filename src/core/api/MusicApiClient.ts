@@ -527,4 +527,21 @@ export class MusicApiClient extends BaseApiClient<unknown> {
       return false;
     }
   }
+
+  public async playNextWaveTrack(): Promise<string | null> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        next_track?: string;
+        error?: string;
+      }>('api/audio/wave/next', { method: 'POST' });
+      if (response.status === 200 && response.data?.success && response.data.next_track) {
+        return response.data.next_track;
+      }
+      return null;
+    } catch (error) {
+      console.error('[MusicApiClient] playNextWaveTrack failed:', error);
+      return null;
+    }
+  }
 }
