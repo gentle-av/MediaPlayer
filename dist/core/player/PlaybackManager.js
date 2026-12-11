@@ -14,8 +14,12 @@ export class PlaybackManager {
         this.currentVideoPath = '';
         this.currentPlaylist = [];
         this.currentTrackIndex = -1;
+        this.serverPlaylistLength = 0;
+        this.ignoreServerTrackUntil = 0;
         this.isAdvancing = false;
         this.trackEndHandled = false;
+        this.isWaveMode = false;
+        this.isFetchingWave = false;
         this.musicApiClient = new MusicApiClient();
         this.videoApiClient = new VideoApiClient();
     }
@@ -170,6 +174,10 @@ export class PlaybackManager {
         this.currentType = 'music';
         this.isAudioPaused = !isPlaying;
         this.trackEndHandled = false;
+        this.serverPlaylistLength =
+            typeof rawTrackCount === 'number' && rawTrackCount > 0
+                ? rawTrackCount
+                : this.currentPlaylist.length;
         this.musicStore.setCurrentTrack(track);
         this.mediaPlayer.setVisibility(true);
         this.mediaPlayer.updateMediaInfo(track.title, track.artist, undefined, 'music', track.album);
@@ -296,6 +304,7 @@ export class PlaybackManager {
     }
     async playMusic(track, playlistContext = []) {
         this.trackEndHandled = false;
+        this.ignoreServerTrackUntil = Date.now() + 2000;
         if (playlistContext.length === 0 &&
             this.currentType === 'music' &&
             this.currentPlaylist.some((t) => t.filePath === track.filePath)) {
@@ -305,6 +314,7 @@ export class PlaybackManager {
             this.currentPlaylist.length === playlistContext.length &&
             this.currentPlaylist[0]?.filePath === playlistContext[0]?.filePath;
         if (!isSameContext) {
+            this.isWaveMode = false;
             this.stopCurrentPlayback();
             this.currentType = 'music';
             this.isAudioPaused = false;
@@ -316,6 +326,7 @@ export class PlaybackManager {
                 this.currentPlaylist = [track];
                 this.currentTrackIndex = 0;
             }
+            this.serverPlaylistLength = this.currentPlaylist.length;
             this.mediaPlayer.setVisibility(true);
             this.mediaPlayer.updateMediaInfo(track.title, track.artist, undefined, 'music', track.album);
             this.musicStore.setCurrentTrack(track);
@@ -329,17 +340,27 @@ export class PlaybackManager {
         else {
             const newIndex = this.currentPlaylist.findIndex((t) => t.filePath === track.filePath);
             if (newIndex < 0) {
-                console.warn('[PlaybackManager] Track not found in current playlist:', track.filePath);
                 return this.playMusic(track, []);
             }
             this.currentTrackIndex = newIndex;
             this.mediaPlayer.updateMediaInfo(track.title, track.artist, undefined, 'music', track.album);
             this.musicStore.setCurrentTrack(track);
-            const isSuccess = await this.musicApiClient.changeAudioTrackByIndex(this.currentTrackIndex);
+            let isSuccess = false;
+            if (newIndex >= this.serverPlaylistLength) {
+                const paths = this.currentPlaylist.map((t) => t.filePath);
+                isSuccess = await this.musicApiClient.playAudioPlaylist(paths, this.currentTrackIndex);
+                if (isSuccess) {
+                    this.serverPlaylistLength = paths.length;
+                }
+            }
+            else {
+                isSuccess = await this.musicApiClient.changeAudioTrackByIndex(this.currentTrackIndex);
+            }
             if (isSuccess) {
                 this.isAudioPaused = false;
                 this.mediaPlayer.setPlayState(true);
             }
+            void this.ensureWaveBuffer();
             this.startPolling(track.filePath);
         }
     }
@@ -362,6 +383,7 @@ export class PlaybackManager {
         }
     }
     async stop() {
+        this.isWaveMode = false;
         if (this.currentType === 'video') {
             await this.videoApiClient.closeVideo();
         }
@@ -550,7 +572,9 @@ export class PlaybackManager {
                             metrics.file_path ||
                             responseData.currentTrackPath ||
                             responseData.currentTrack;
-                        if (typeof rawTrackPath === 'string' && rawTrackPath.length > 0) {
+                        if (Date.now() >= this.ignoreServerTrackUntil &&
+                            typeof rawTrackPath === 'string' &&
+                            rawTrackPath.length > 0) {
                             const targetNorm = norm(rawTrackPath);
                             const foundIdx = this.currentPlaylist.findIndex((t) => norm(t.filePath) === targetNorm);
                             if (foundIdx >= 0 && foundIdx !== this.currentTrackIndex) {
@@ -573,6 +597,7 @@ export class PlaybackManager {
                             this.trackEndHandled = false;
                             this.musicStore.setCurrentTrack(nextTrack);
                             this.mediaPlayer.updateMediaInfo(nextTrack.title, nextTrack.artist, undefined, 'music', nextTrack.album);
+                            void this.ensureWaveBuffer();
                         }
                     }
                     if (current !== undefined && total !== undefined) {
@@ -618,6 +643,10 @@ export class PlaybackManager {
                 this.currentTrackIndex = newIndex;
             }
         }
+        const activeName = this.playlistStore.getActivePlaylistName();
+        if (activeName) {
+            void this.playlistStore.syncWithServer(activeName);
+        }
     }
     removeTrackFromPlaylist(filePath, updatedPlaylist) {
         if (this.currentType !== 'music') {
@@ -640,6 +669,122 @@ export class PlaybackManager {
             return;
         }
         this.updatePlaylistOrder(updatedPlaylist);
+    }
+    isWaveActive() {
+        return this.isWaveMode;
+    }
+    async startWave() {
+        if (this.isFetchingWave) {
+            return [];
+        }
+        this.isFetchingWave = true;
+        try {
+            const currentTrack = this.currentType === 'music'
+                ? this.musicStore.getCurrentTrack()
+                : null;
+            const waveData = await this.musicApiClient.fetchWaveTracks({
+                count: 12,
+                seedTrack: currentTrack?.filePath || '',
+                append: false,
+            });
+            if (!waveData || waveData.tracks.length === 0) {
+                return [];
+            }
+            const norm = (p) => p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+            const allTracks = this.musicStore.getAllTracks();
+            const waveTracks = [];
+            for (const path of waveData.tracks) {
+                const found = allTracks.find((t) => norm(t.filePath) === norm(path));
+                if (found) {
+                    waveTracks.push(found);
+                }
+            }
+            if (waveTracks.length === 0) {
+                return [];
+            }
+            const activeName = this.playlistStore.getActivePlaylistName() || 'Избранное';
+            if (!this.playlistStore.getPlaylist(activeName)) {
+                this.playlistStore.createPlaylist(activeName);
+            }
+            this.playlistStore.clearPlaylist(activeName);
+            this.playlistStore.addTracksToPlaylist(activeName, waveTracks.map((t) => t.filePath));
+            await this.playlistStore.syncWithServer(activeName);
+            const startTrack = currentTrack &&
+                waveTracks.some((t) => norm(t.filePath) === norm(currentTrack.filePath))
+                ? waveTracks.find((t) => norm(t.filePath) === norm(currentTrack.filePath))
+                : waveTracks[0];
+            const startIndex = waveTracks.findIndex((t) => norm(t.filePath) === norm(startTrack.filePath));
+            this.stopCurrentPlayback();
+            this.isWaveMode = true;
+            this.currentType = 'music';
+            this.isAudioPaused = false;
+            this.currentPlaylist = waveTracks;
+            this.currentTrackIndex = startIndex >= 0 ? startIndex : 0;
+            this.serverPlaylistLength = waveTracks.length;
+            this.mediaPlayer.setVisibility(true);
+            this.mediaPlayer.updateMediaInfo(startTrack.title, startTrack.artist, undefined, 'music', startTrack.album);
+            this.musicStore.setCurrentTrack(startTrack);
+            const ok = await this.musicApiClient.playAudioPlaylist(waveTracks.map((t) => t.filePath), this.currentTrackIndex);
+            if (ok) {
+                this.mediaPlayer.setPlayState(true);
+            }
+            this.startPolling(startTrack.filePath);
+            return waveTracks;
+        }
+        finally {
+            this.isFetchingWave = false;
+        }
+    }
+    async ensureWaveBuffer() {
+        if (!this.isWaveMode || this.isFetchingWave) {
+            return;
+        }
+        const remaining = this.currentPlaylist.length - 1 - this.currentTrackIndex;
+        if (remaining > 2) {
+            return;
+        }
+        this.isFetchingWave = true;
+        try {
+            const tailTrack = this.currentPlaylist[this.currentPlaylist.length - 1] ||
+                this.musicStore.getCurrentTrack();
+            if (!tailTrack) {
+                return;
+            }
+            const waveData = await this.musicApiClient.fetchWaveTracks({
+                count: 8,
+                seedTrack: tailTrack.filePath,
+                exclude: this.currentPlaylist.map((t) => t.filePath),
+                append: true,
+            });
+            if (!waveData || waveData.tracks.length === 0) {
+                return;
+            }
+            const norm = (p) => p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+            const allTracks = this.musicStore.getAllTracks();
+            const existingSet = new Set(this.currentPlaylist.map((t) => norm(t.filePath)));
+            const added = [];
+            for (const path of waveData.tracks) {
+                const meta = allTracks.find((t) => norm(t.filePath) === norm(path));
+                if (meta && !existingSet.has(norm(meta.filePath))) {
+                    existingSet.add(norm(meta.filePath));
+                    added.push(meta);
+                }
+            }
+            if (added.length === 0) {
+                return;
+            }
+            this.currentPlaylist.push(...added);
+            const activeName = this.playlistStore.getActivePlaylistName() || 'Избранное';
+            if (this.playlistStore.getPlaylist(activeName)) {
+                this.playlistStore.addTracksToPlaylist(activeName, added.map((t) => t.filePath));
+                await this.playlistStore.syncWithServer(activeName);
+                this.serverPlaylistLength = this.currentPlaylist.length;
+            }
+            this.musicStore.setCurrentTrack(this.musicStore.getCurrentTrack());
+        }
+        finally {
+            this.isFetchingWave = false;
+        }
     }
 }
 //# sourceMappingURL=PlaybackManager.js.map

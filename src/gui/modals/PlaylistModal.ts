@@ -58,6 +58,25 @@ export class PlaylistModal {
       this.updateHeaderDuration();
     }, 1000);
     this.unsubscribeFromStore = this.musicStore.subscribe(() => {
+      const activeName = this.playlistStore.getActivePlaylistName();
+      if (activeName && this.playlistStore.getPlaylist(activeName)) {
+        const latestTracks = this.playlistStore.getPlaylistTracks(activeName);
+        this.playlistTracks.splice(
+        0,
+        this.playlistTracks.length,
+        ...latestTracks,
+        );
+      }
+      const countElement = this.modalElement?.querySelector(
+      '.album-modal-album-title',
+      );
+      if (countElement) {
+        countElement.textContent = `${this.playlistTracks.length} композиций`;
+      }
+      const waveBtn = this.modalElement?.querySelector('.playlist-wave-btn');
+      if (waveBtn) {
+        waveBtn.classList.toggle('active', this.playbackManager.isWaveActive());
+      }
       const bodyContainer = this.modalElement?.querySelector('.modal-body');
       if (bodyContainer) {
         bodyContainer.replaceChildren(this.createBodyContent());
@@ -382,7 +401,8 @@ export class PlaylistModal {
 
   private createFooter(): HTMLElement {
     const footerElement = document.createElement('div');
-    footerElement.className = 'modal-album-actions album-modal-custom-footer playlist-modal-footer';
+    footerElement.className =
+    'modal-album-actions album-modal-custom-footer playlist-modal-footer';
     const leftActionsGroup = document.createElement('div');
     leftActionsGroup.className = 'playlist-footer-left-actions';
     const shuffleBtn = document.createElement('button');
@@ -429,6 +449,9 @@ export class PlaylistModal {
     });
     const waveBtn = document.createElement('button');
     waveBtn.className = 'playlist-wave-btn';
+    if (this.playbackManager.isWaveActive()) {
+      waveBtn.classList.add('active');
+    }
     waveBtn.innerHTML = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -441,33 +464,23 @@ export class PlaylistModal {
       if (waveBtn.disabled) return;
       waveBtn.disabled = true;
       try {
-        const nextPath = await this.musicStore.apiClient.playNextWaveTrack();
-        if (!nextPath) {
-          ToastService.getInstance().show('Не удалось подобрать трек по волне', 'error');
+        const waveTracks = await this.playbackManager.startWave();
+        if (waveTracks.length === 0) {
+          ToastService.getInstance().show(
+          'Не удалось запустить волну (проверьте индексацию)',
+          'error',
+          );
           return;
         }
-        const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
-        const nextMeta = this.musicStore
-        .getAllTracks()
-        .find((t) => norm(t.filePath) === norm(nextPath));
-        if (!nextMeta) {
-          ToastService.getInstance().show('Подобранный трек не найден в медиатеке', 'error');
-          return;
-        }
-        const activeName = this.playlistStore.getActivePlaylistName() || 'Избранное';
-        if (!this.playlistStore.getPlaylist(activeName)) {
-          this.playlistStore.createPlaylist(activeName);
-        }
-        if (!this.playlistTracks.some((t) => norm(t.filePath) === norm(nextMeta.filePath))) {
-          this.playlistTracks.push(nextMeta);
-        }
-        if (!this.playlistStore.playlistHasTrack(activeName, nextMeta.filePath)) {
-          this.playlistStore.addTrackToPlaylist(activeName, nextMeta.filePath);
-          await this.playlistStore.syncWithServer(activeName);
-        }
-        this.musicStore.setCurrentTrack(nextMeta);
-        this.playbackManager.updatePlaylistOrder(this.playlistTracks);
-        const countElement = this.modalElement?.querySelector('.album-modal-album-title');
+        this.playlistTracks.splice(
+        0,
+        this.playlistTracks.length,
+        ...waveTracks,
+        );
+        waveBtn.classList.add('active');
+        const countElement = this.modalElement?.querySelector(
+        '.album-modal-album-title',
+        );
         if (countElement) {
           countElement.textContent = `${this.playlistTracks.length} композиций`;
         }
@@ -478,14 +491,18 @@ export class PlaylistModal {
           bodyContainer.replaceChildren(this.createBodyContent());
         }
         this.scrollToCurrentTrack('smooth');
-        ToastService.getInstance().show(`Волна: ${nextMeta.artist} — ${nextMeta.title}`, 'success');
+        ToastService.getInstance().show(
+        `Моя волна запущена (${waveTracks.length} треков)`,
+        'success',
+        );
       } finally {
         waveBtn.disabled = false;
       }
     });
     leftActionsGroup.append(shuffleBtn, waveBtn);
     const clearAllBtn = document.createElement('button');
-    clearAllBtn.className = 'modal-delete-album-btn dynamic-clear-playlist-btn';
+    clearAllBtn.className =
+    'modal-delete-album-btn dynamic-clear-playlist-btn';
     clearAllBtn.innerHTML = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round"

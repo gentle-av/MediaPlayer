@@ -544,4 +544,41 @@ export class MusicApiClient extends BaseApiClient<unknown> {
       return null;
     }
   }
+
+  public async fetchWaveTracks(options: {
+    count?: number;
+    seedTrack?: string;
+    exclude?: string[];
+    append?: boolean;
+  } = {}): Promise<{ seedTrack: string; tracks: string[] } | null> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        seed_track?: string;
+        tracks?: string[];
+      }>('api/audio/wave/next', {
+        method: 'POST',
+        body: JSON.stringify({
+          count: options.count ?? 12,
+          seed_track: options.seedTrack ?? '',
+          exclude: options.exclude ?? [],
+          append: options.append ?? false,
+        }),
+      });
+      if (
+      response.status === 200 &&
+      response.data?.success &&
+      Array.isArray(response.data.tracks)
+      ) {
+        return {
+          seedTrack: response.data.seed_track || '',
+          tracks: response.data.tracks,
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error('[MusicApiClient] fetchWaveTracks failed:', error);
+      return null;
+    }
+  }
 }

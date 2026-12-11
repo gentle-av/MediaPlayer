@@ -431,5 +431,31 @@ export class MusicApiClient extends BaseApiClient {
             return null;
         }
     }
+    async fetchWaveTracks(options = {}) {
+        try {
+            const response = await this.request('api/audio/wave/next', {
+                method: 'POST',
+                body: JSON.stringify({
+                    count: options.count ?? 12,
+                    seed_track: options.seedTrack ?? '',
+                    exclude: options.exclude ?? [],
+                    append: options.append ?? false,
+                }),
+            });
+            if (response.status === 200 &&
+                response.data?.success &&
+                Array.isArray(response.data.tracks)) {
+                return {
+                    seedTrack: response.data.seed_track || '',
+                    tracks: response.data.tracks,
+                };
+            }
+            return null;
+        }
+        catch (error) {
+            console.error('[MusicApiClient] fetchWaveTracks failed:', error);
+            return null;
+        }
+    }
 }
 //# sourceMappingURL=MusicApiClient.js.map

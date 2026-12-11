@@ -5,9 +5,16 @@
   gap: 10px;
 }
 
-.playlist-shuffle-btn {
-  flex: 0 0 auto;
+.playlist-footer-left-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-right: auto;
+}
+
+.playlist-shuffle-btn,
+.playlist-wave-btn {
+  flex: 0 0 auto;
   padding: 6px 14px;
   border-radius: 6px;
   background: var(--bg1);
@@ -23,18 +30,33 @@
   transition: all 0.2s ease;
 }
 
-.playlist-shuffle-btn:hover {
+.playlist-shuffle-btn:hover,
+.playlist-wave-btn:hover:not(:disabled) {
   background: var(--bg3);
   border-color: var(--yellow);
   color: var(--yellow);
   transform: translateY(-1px);
 }
 
-.playlist-shuffle-btn:active {
+.playlist-wave-btn.active {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--bg0);
+  font-weight: 600;
+}
+
+.playlist-wave-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.playlist-shuffle-btn:active,
+.playlist-wave-btn:active:not(:disabled) {
   transform: translateY(0);
 }
 
-.playlist-shuffle-btn svg {
+.playlist-shuffle-btn svg,
+.playlist-wave-btn svg {
   flex-shrink: 0;
 }
 
