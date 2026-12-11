@@ -682,18 +682,24 @@ export class PlaybackManager {
             const currentTrack = this.currentType === 'music'
                 ? this.musicStore.getCurrentTrack()
                 : null;
+            const excludePaths = currentTrack ? [currentTrack.filePath] : [];
             const waveData = await this.musicApiClient.fetchWaveTracks({
                 count: 12,
                 seedTrack: currentTrack?.filePath || '',
+                exclude: excludePaths,
                 append: false,
             });
             if (!waveData || waveData.tracks.length === 0) {
                 return [];
             }
             const norm = (p) => p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+            const currentNorm = currentTrack ? norm(currentTrack.filePath) : '';
             const allTracks = this.musicStore.getAllTracks();
             const waveTracks = [];
             for (const path of waveData.tracks) {
+                if (currentNorm && norm(path) === currentNorm) {
+                    continue;
+                }
                 const found = allTracks.find((t) => norm(t.filePath) === norm(path));
                 if (found) {
                     waveTracks.push(found);
@@ -709,22 +715,19 @@ export class PlaybackManager {
             this.playlistStore.clearPlaylist(activeName);
             this.playlistStore.addTracksToPlaylist(activeName, waveTracks.map((t) => t.filePath));
             await this.playlistStore.syncWithServer(activeName);
-            const startTrack = currentTrack &&
-                waveTracks.some((t) => norm(t.filePath) === norm(currentTrack.filePath))
-                ? waveTracks.find((t) => norm(t.filePath) === norm(currentTrack.filePath))
-                : waveTracks[0];
-            const startIndex = waveTracks.findIndex((t) => norm(t.filePath) === norm(startTrack.filePath));
+            const startTrack = waveTracks[0];
             this.stopCurrentPlayback();
+            this.ignoreServerTrackUntil = Date.now() + 2000;
             this.isWaveMode = true;
             this.currentType = 'music';
             this.isAudioPaused = false;
             this.currentPlaylist = waveTracks;
-            this.currentTrackIndex = startIndex >= 0 ? startIndex : 0;
+            this.currentTrackIndex = 0;
             this.serverPlaylistLength = waveTracks.length;
             this.mediaPlayer.setVisibility(true);
             this.mediaPlayer.updateMediaInfo(startTrack.title, startTrack.artist, undefined, 'music', startTrack.album);
             this.musicStore.setCurrentTrack(startTrack);
-            const ok = await this.musicApiClient.playAudioPlaylist(waveTracks.map((t) => t.filePath), this.currentTrackIndex);
+            const ok = await this.musicApiClient.playAudioPlaylist(waveTracks.map((t) => t.filePath), 0);
             if (ok) {
                 this.mediaPlayer.setPlayState(true);
             }
