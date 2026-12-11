@@ -1,4 +1,5 @@
 import { ContextMenu } from '../menu/ContextMenu.js';
+import { ToastService } from '../components/ToastService.js';
 export class PlaylistModal {
     constructor(playlistTracks, playbackManager, playlistStore, musicStore, clearModal) {
         this.playlistTracks = playlistTracks;
@@ -345,12 +346,14 @@ export class PlaylistModal {
     createFooter() {
         const footerElement = document.createElement('div');
         footerElement.className = 'modal-album-actions album-modal-custom-footer playlist-modal-footer';
+        const leftActionsGroup = document.createElement('div');
+        leftActionsGroup.className = 'playlist-footer-left-actions';
         const shuffleBtn = document.createElement('button');
         shuffleBtn.className = 'playlist-shuffle-btn';
         shuffleBtn.innerHTML = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round"
-    stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    stroke-linejoin="round">
     <polyline points="16 3 21 3 21 8"></polyline>
     <line x1="4" y1="20" x2="21" y2="3"></line>
     <polyline points="21 16 21 21 16 21"></polyline>
@@ -387,12 +390,71 @@ export class PlaylistModal {
                 bodyContainer.replaceChildren(this.createBodyContent());
             }
         });
+        const waveBtn = document.createElement('button');
+        waveBtn.className = 'playlist-wave-btn';
+        waveBtn.innerHTML = `
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+    stroke-linejoin="round">
+    <path d="M2 12h2l3-7 4 14 4-10 3 5h4"></path>
+    </svg>
+    <span>Волна</span>
+    `;
+        waveBtn.addEventListener('click', async () => {
+            if (waveBtn.disabled)
+                return;
+            waveBtn.disabled = true;
+            try {
+                const nextPath = await this.musicStore.apiClient.playNextWaveTrack();
+                if (!nextPath) {
+                    ToastService.getInstance().show('Не удалось подобрать трек по волне', 'error');
+                    return;
+                }
+                const norm = (p) => p.replace(/\\/g, '/').replace(/\/+/g, '/').toLowerCase();
+                const nextMeta = this.musicStore
+                    .getAllTracks()
+                    .find((t) => norm(t.filePath) === norm(nextPath));
+                if (!nextMeta) {
+                    ToastService.getInstance().show('Подобранный трек не найден в медиатеке', 'error');
+                    return;
+                }
+                const activeName = this.playlistStore.getActivePlaylistName() || 'Избранное';
+                if (!this.playlistStore.getPlaylist(activeName)) {
+                    this.playlistStore.createPlaylist(activeName);
+                }
+                if (!this.playlistTracks.some((t) => norm(t.filePath) === norm(nextMeta.filePath))) {
+                    this.playlistTracks.push(nextMeta);
+                }
+                if (!this.playlistStore.playlistHasTrack(activeName, nextMeta.filePath)) {
+                    this.playlistStore.addTrackToPlaylist(activeName, nextMeta.filePath);
+                    await this.playlistStore.syncWithServer(activeName);
+                }
+                this.musicStore.setCurrentTrack(nextMeta);
+                this.playbackManager.updatePlaylistOrder(this.playlistTracks);
+                const countElement = this.modalElement?.querySelector('.album-modal-album-title');
+                if (countElement) {
+                    countElement.textContent = `${this.playlistTracks.length} композиций`;
+                }
+                this.updateCoverArt();
+                this.updateHeaderDuration();
+                const bodyContainer = this.modalElement?.querySelector('.modal-body');
+                if (bodyContainer) {
+                    bodyContainer.replaceChildren(this.createBodyContent());
+                }
+                this.scrollToCurrentTrack('smooth');
+                ToastService.getInstance().show(`Волна: ${nextMeta.artist} — ${nextMeta.title}`, 'success');
+            }
+            finally {
+                waveBtn.disabled = false;
+            }
+        });
+        leftActionsGroup.append(shuffleBtn, waveBtn);
         const clearAllBtn = document.createElement('button');
         clearAllBtn.className = 'modal-delete-album-btn dynamic-clear-playlist-btn';
         clearAllBtn.innerHTML = `
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="2" stroke-linecap="round"
-    stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    stroke-linejoin="round">
     <circle cx="12" cy="12" r="10"></circle>
     <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
     </svg>
@@ -408,7 +470,7 @@ export class PlaylistModal {
                 this.close();
             }
         });
-        footerElement.append(shuffleBtn, clearAllBtn);
+        footerElement.append(leftActionsGroup, clearAllBtn);
         return footerElement;
     }
     groupTracksByArtist(tracks) {
