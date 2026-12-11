@@ -16,10 +16,10 @@ export class AlbumControlsPanel {
         const playBtn = document.createElement('button');
         playBtn.className = 'modal-play-btn';
         playBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
-        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-      </svg>
-      <span>Воспроизвести</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+    </svg>
+    <span>Воспроизвести</span>
     `;
         playBtn.addEventListener('click', async () => {
             if (this.albumTracks.length > 0) {
@@ -33,17 +33,20 @@ export class AlbumControlsPanel {
                 await this.playlistStore.syncWithServer('Избранное');
                 this.onCloseParent();
                 await this.playbackManager.playMusic(this.albumTracks[0], this.albumTracks);
+                const currentTracks = this.playlistStore.getPlaylistTracks('Избранное');
+                const modal = new PlaylistModal(currentTracks, this.playbackManager, this.playlistStore, this.musicStore, window.app?.clearModal);
+                modal.open();
                 ToastService.getInstance().show('Альбом добавлен в плейлист и запущен', 'success');
             }
         });
         const addBtn = document.createElement('button');
         addBtn.className = 'modal-add-btn';
         addBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
-        <line x1="12" y1="5" x2="12" y2="19"></line>
-        <line x1="5" y1="12" x2="19" y2="12"></line>
-      </svg>
-      <span>Добавить в плейлист</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    <line x1="12" y1="5" x2="12" y2="19"></line>
+    <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+    <span>Добавить в плейлист</span>
     `;
         addBtn.addEventListener('click', async () => {
             if (this.albumTracks.length > 0) {
@@ -74,11 +77,11 @@ export class AlbumControlsPanel {
         const editBtn = document.createElement('button');
         editBtn.className = 'modal-edit-album-btn';
         editBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-        <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"></path>
-      </svg>
-      <span>Редактировать</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+    <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"></path>
+    </svg>
+    <span>Редактировать</span>
     `;
         editBtn.addEventListener('click', () => {
             if (this.albumTracks.length > 0) {
@@ -90,13 +93,13 @@ export class AlbumControlsPanel {
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'modal-delete-album-btn dynamic-delete-album-btn';
         deleteBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
-        <polyline points="3 6 5 6 21 6"></polyline>
-        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-        <line x1="10" y1="11" x2="10" y2="17"></line>
-        <line x1="14" y1="11" x2="14" y2="17"></line>
-      </svg>
-      <span>Удалить</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; display: inline-block; vertical-align: middle;">
+    <polyline points="3 6 5 6 21 6"></polyline>
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+    <line x1="10" y1="11" x2="10" y2="17"></line>
+    <line x1="14" y1="11" x2="14" y2="17"></line>
+    </svg>
+    <span>Удалить</span>
     `;
         deleteBtn.addEventListener('click', async () => {
             if (this.albumTracks.length === 0)
