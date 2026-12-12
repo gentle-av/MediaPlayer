@@ -151,3 +151,10 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+.header-brand-favicon {
+  width: 22px;
+  height: 22px;
+  display: block;
+  object-fit: contain;
+}
