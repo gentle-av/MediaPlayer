@@ -1,4 +1,19 @@
+.toast-container {
+  position: fixed;
+  bottom: 100px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 10050;
+  pointer-events: none;
+}
+
 .toast-container .notification {
+  position: relative;
+  bottom: auto;
+  right: auto;
   display: flex;
   align-items: center;
   padding: 12px 20px;
@@ -9,6 +24,11 @@
   pointer-events: auto;
   min-width: 250px;
   max-width: 380px;
+  animation: slideIn 0.3s ease forwards;
+}
+
+.toast-container .notification.closing {
+  animation: fadeOut 0.3s ease forwards;
 }
 
 .toast-container .notification.success {
@@ -24,4 +44,9 @@
 .toast-container .notification.info {
   background: var(--yellow);
   color: var(--bg0);
+}
+
+.toast-icon {
+  margin-right: 8px;
+  flex-shrink: 0;
 }
