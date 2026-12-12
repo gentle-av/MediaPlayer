@@ -1,86 +1,123 @@
-/* Общие стили для всех модальных окон с эффектом размытия */
+.modal.active,
 .modal-overlay,
 .confirm-modal,
 .custom-delete-modal,
 .tag-editor-modal,
 .album-tag-editor-modal,
-.refresh-time-popup {
+.refresh-confirm-modal,
+.refresh-time-popup,
+.dynamic-confirm-modal-overlay {
   backdrop-filter: blur(4px);
+  animation: modalOverlayFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Анимация для всех модальных окон */
-.modal-overlay,
-.confirm-modal,
-.custom-delete-modal,
-.tag-editor-modal,
-.album-tag-editor-modal,
-.refresh-time-popup {
-  animation: fadeIn 0.2s ease;
-}
-
+.modal.closing,
 .modal-overlay.closing,
 .confirm-modal.closing,
 .custom-delete-modal.closing,
 .tag-editor-modal.closing,
 .album-tag-editor-modal.closing,
-.refresh-time-popup.closing {
-  animation: fadeOut 0.2s ease forwards;
+.refresh-confirm-modal.closing,
+.refresh-time-popup.closing,
+.dynamic-confirm-modal-overlay.closing {
+  animation: modalOverlayFadeOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
+.modal.active .modal-content,
 .modal-overlay .modal-content,
 .confirm-modal .confirm-dialog,
 .custom-delete-modal .custom-delete-dialog,
 .tag-editor-modal .tag-editor-container,
 .album-tag-editor-modal .album-tag-editor-container,
-.refresh-time-popup .refresh-time-popup-content {
-  animation: slideIn 0.2s ease;
+.refresh-confirm-modal .refresh-confirm-dialog,
+.refresh-time-popup .refresh-time-popup-content,
+.dynamic-confirm-modal-overlay .dynamic-confirm-dialog-panel {
+  animation: modalContentPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
+.modal.closing .modal-content,
 .modal-overlay.closing .modal-content,
 .confirm-modal.closing .confirm-dialog,
 .custom-delete-modal.closing .custom-delete-dialog,
 .tag-editor-modal.closing .tag-editor-container,
 .album-tag-editor-modal.closing .album-tag-editor-container,
-.refresh-time-popup.closing .refresh-time-popup-content {
-  animation: slideOut 0.2s ease forwards;
+.refresh-confirm-modal.closing .refresh-confirm-dialog,
+.refresh-time-popup.closing .refresh-time-popup-content,
+.dynamic-confirm-modal-overlay.closing .dynamic-confirm-dialog-panel {
+  animation: modalContentPopOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-@keyframes fadeIn {
+.book-nav-panel {
+  animation: modalPanelSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalOverlayFadeIn {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
 }
 
-@keyframes fadeOut {
+@keyframes modalOverlayFadeOut {
   from {
     opacity: 1;
   }
+
   to {
     opacity: 0;
   }
 }
 
-@keyframes slideIn {
+@keyframes modalContentPopIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translate3d(0, 14px, 0) scale(0.96);
   }
+
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-@keyframes slideOut {
+@keyframes modalContentPopOut {
   from {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
+
   to {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+}
+
+@keyframes modalPanelSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, -6px, 0) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal.active,
+  .modal.closing,
+  .modal.active .modal-content,
+  .modal.closing .modal-content,
+  .dynamic-confirm-modal-overlay,
+  .dynamic-confirm-modal-overlay .dynamic-confirm-dialog-panel,
+  .refresh-confirm-modal,
+  .refresh-confirm-modal .refresh-confirm-dialog,
+  .book-nav-panel {
+    animation: none !important;
   }
 }
