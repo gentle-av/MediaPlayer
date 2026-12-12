@@ -8,7 +8,6 @@ import { Metadata } from '../../core/entities/music/Metadata.js';
 import { ToastService } from '../components/ToastService.js';
 
 export class MelodyQuizModal {
-
   private modalElement: HTMLElement | null = null;
   private bodyContainer: HTMLElement | null = null;
   private scoreElement: HTMLElement | null = null;
@@ -23,9 +22,7 @@ export class MelodyQuizModal {
   private activeObjectUrls: string[] = [];
 
   constructor(
-
   private readonly musicStore: MusicStore,
-
   private readonly playbackManager: PlaybackManager,
   ) {
     this.engine = new MelodyQuizEngine(this.musicStore, this.playbackManager);
@@ -68,7 +65,6 @@ export class MelodyQuizModal {
     this.bodyContainer = null;
     this.scoreElement = null;
     this.roundElement = null;
-    this.streakElement = null;
     this.timerFillElement = null;
   }
 
@@ -86,10 +82,7 @@ export class MelodyQuizModal {
     this.scoreElement = document.createElement('span');
     this.scoreElement.className = 'melody-quiz-badge score';
     this.scoreElement.textContent = '0 очков';
-    this.streakElement = document.createElement('span');
-    this.streakElement.className = 'melody-quiz-badge streak';
-    this.streakElement.textContent = 'x1';
-    stats.append(this.roundElement, this.scoreElement, this.streakElement);
+    stats.append(this.roundElement, this.scoreElement);
     const closeBtn = document.createElement('button');
     closeBtn.className = 'modal-close';
     closeBtn.textContent = '×';
@@ -132,24 +125,13 @@ export class MelodyQuizModal {
     });
     syncTargetButtons();
     targetGroup.append(clientBtn, serverBtn);
-    const modeToggle = document.createElement('label');
-    modeToggle.className = 'melody-quiz-mode-toggle';
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = this.isHardcoreMode;
-    checkbox.addEventListener('change', () => {
-      this.isHardcoreMode = checkbox.checked;
-    });
-    const modeLabel = document.createElement('span');
-    modeLabel.textContent = 'Сложный режим (скрыть обложки альбомов)';
-    modeToggle.append(checkbox, modeLabel);
     const startBtn = document.createElement('button');
     startBtn.className = 'modal-play-btn melody-quiz-start-btn';
     startBtn.textContent = 'Начать игру';
     startBtn.addEventListener('click', () => {
       void this.startNextRound();
     });
-    intro.append(desc, targetGroup, modeToggle, startBtn);
+    intro.append(desc, targetGroup, startBtn);
     this.bodyContainer.appendChild(intro);
   }
 
@@ -200,22 +182,20 @@ export class MelodyQuizModal {
     card.dataset.filePath = track.filePath;
     const artBox = document.createElement('div');
     artBox.className = 'melody-quiz-option-art';
-    if (!this.isHardcoreMode) {
-      const img = document.createElement('img');
-      img.className = 'melody-quiz-option-img';
-      this.musicStore
-      .getAlbumArtBlob(track.album, track.artist)
-      .then((blob) => {
-        if (blob && blob.size > 0) {
-          const url = URL.createObjectURL(blob);
-          this.activeObjectUrls.push(url);
-          img.src = url;
-          img.classList.add('visible');
-        }
-      })
-      .catch(() => {});
-      artBox.appendChild(img);
-    }
+    const img = document.createElement('img');
+    img.className = 'melody-quiz-option-img';
+    this.musicStore
+    .getAlbumArtBlob(track.album, track.artist)
+    .then((blob) => {
+      if (blob && blob.size > 0) {
+        const url = URL.createObjectURL(blob);
+        this.activeObjectUrls.push(url);
+        img.src = url;
+        img.classList.add('visible');
+      }
+    })
+    .catch(() => {});
+    artBox.appendChild(img);
     const textBox = document.createElement('div');
     textBox.className = 'melody-quiz-option-text';
     const titleEl = document.createElement('div');
@@ -334,10 +314,6 @@ export class MelodyQuizModal {
     }
     if (this.scoreElement) {
       this.scoreElement.textContent = `${this.engine.getScore()} очков`;
-    }
-    if (this.streakElement) {
-      const mult = Math.min(3, 1 + Math.max(0, this.engine.getStreak() - 1) * 0.25);
-      this.streakElement.textContent = `x${mult.toFixed(2).replace(/\.00$/, '')}`;
     }
   }
 
