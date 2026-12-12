@@ -457,5 +457,37 @@ export class MusicApiClient extends BaseApiClient {
             return null;
         }
     }
+    async startEmbeddingIndex() {
+        try {
+            const response = await this.request('api/music/embeddings/index', { method: 'POST', body: '{}' });
+            return response.status === 200 && (response.data?.success ?? false);
+        }
+        catch (error) {
+            console.error('[MusicApiClient] startEmbeddingIndex failed:', error);
+            return false;
+        }
+    }
+    async getEmbeddingIndexStatus() {
+        try {
+            const response = await this.request('api/music/embeddings/status', {
+                method: 'GET',
+            });
+            const data = response.data ?? {};
+            return {
+                indexing: !!data.indexing,
+                finished: !!data.finished,
+                indexResult: data.index_result === 'ok' || data.index_result === 'error'
+                    ? data.index_result
+                    : 'unknown',
+                total: typeof data.total === 'number' ? data.total : 0,
+                processed: typeof data.processed === 'number' ? data.processed : 0,
+                progress: typeof data.progress === 'number' ? data.progress : 0,
+            };
+        }
+        catch (error) {
+            console.error('[MusicApiClient] getEmbeddingIndexStatus failed:', error);
+            return null;
+        }
+    }
 }
 //# sourceMappingURL=MusicApiClient.js.map

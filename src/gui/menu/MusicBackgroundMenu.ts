@@ -3,6 +3,7 @@ import { ContextMenu } from './ContextMenu.js';
 import { RefreshManagerModal } from '../modals/RefreshManagerModal.js';
 
 export class MusicBackgroundMenu {
+
   private readonly contextMenu: ContextMenu;
 
   constructor(private readonly musicStore: MusicStore) {
@@ -18,13 +19,13 @@ export class MusicBackgroundMenu {
           siblingMenu.close();
         }
         this.contextMenu.show(e, [
-          {
-            label: 'Обновить',
-            action: () => {
-              const refreshModal = new RefreshManagerModal(this.musicStore);
-              refreshModal.open();
-            },
+        {
+          label: 'Обновить',
+          action: () => {
+            const refreshModal = new RefreshManagerModal(this.musicStore);
+            refreshModal.open();
           },
+        },
         ]);
       }
     });

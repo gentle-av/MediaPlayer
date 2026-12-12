@@ -3,6 +3,7 @@ import { MusicApiClient } from '../../core/api/MusicApiClient.js';
 import { ToastService } from '../components/ToastService.js';
 
 export class RefreshManagerModal {
+
   private modalElement: HTMLElement | null = null;
   private readonly musicApiClient: MusicApiClient;
 
@@ -19,17 +20,17 @@ export class RefreshManagerModal {
     const header = document.createElement('div');
     header.className = 'refresh-confirm-header';
     header.innerHTML =
-      '<i class="fas fa-database"></i>' +
-      ' <h3>Синхронизация базы метаданных</h3>';
+    '<i class="fas fa-database"></i>' +
+    ' <h3>Синхронизация базы метаданных</h3>';
     const body = document.createElement('div');
     body.className = 'refresh-confirm-body';
     body.id = 'refreshManagerModalBody';
     const message = document.createElement('p');
     message.className = 'refresh-confirm-message';
     message.textContent =
-      'Вы действительно хотите запустить полное' +
-      ' сканирование директории и обновить метаданные треков? ' +
-      'Существующий кэш будет перезаписан.';
+    'Вы действительно хотите запустить полное' +
+    ' сканирование директории и обновить метаданные треков? ' +
+    'Существующий кэш будет перезаписан.';
     body.appendChild(message);
     const actions = document.createElement('div');
     actions.className = 'refresh-confirm-actions';
@@ -79,7 +80,7 @@ export class RefreshManagerModal {
     } catch (error) {
       statusText.textContent = 'Ошибка при запуске сканирования базы данных.';
       statusText.className =
-        'refresh-time-message album-library-progress-error';
+      'refresh-time-message album-library-progress-error';
       if (actionsContainer) {
         (actionsContainer as HTMLElement).style.display = 'flex';
       }
@@ -87,17 +88,34 @@ export class RefreshManagerModal {
   }
 
   private pollProgress(
-    progressFill: HTMLElement,
-    statusLabel: HTMLElement,
+  progressFill: HTMLElement,
+  statusLabel: HTMLElement,
   ): void {
-    let fakeProgress = 0;
     const intervalId = window.setInterval(async () => {
-      fakeProgress += 8;
-      if (fakeProgress > 90) fakeProgress = 95;
-      progressFill.style.width = `${fakeProgress}%`;
-      statusLabel.textContent =
-        `Идет чтение тегов и генерация кэша...` + ` ${fakeProgress}%`;
       try {
+        const [scanStatus, embedStatus] = await Promise.all([
+        this.musicApiClient.getScanStatus(),
+        this.musicApiClient.getEmbeddingIndexStatus(),
+        ]);
+        if (scanStatus?.scanning) {
+          const pct = Math.min(75, Math.round((scanStatus.progress || 0) * 0.75));
+          progressFill.style.width = `${pct}%`;
+          statusLabel.textContent =
+          `Сканирование файлов: ${scanStatus.processed} / ${scanStatus.total}`;
+          return;
+        }
+        if (embedStatus?.indexing) {
+          const pct = 75 + Math.min(24, Math.round((embedStatus.progress || 0) * 0.24));
+          progressFill.style.width = `${pct}%`;
+          statusLabel.textContent =
+          `Индексация для волны: ${embedStatus.processed} / ${embedStatus.total}`;
+          return;
+        }
+        if (scanStatus && !scanStatus.finished) {
+          progressFill.style.width = '10%';
+          statusLabel.textContent = 'Запуск сканирования медиатеки...';
+          return;
+        }
         const stats = await this.musicApiClient.getDatabaseStats();
         if (stats && stats.success) {
           window.clearInterval(intervalId);
@@ -105,9 +123,9 @@ export class RefreshManagerModal {
           this.showStatistics(stats);
         }
       } catch (e) {
-        console.warn('Waiting for scan transaction lock release...');
+        console.warn('Waiting for scan and embedding indexing completion...');
       }
-    }, 1200);
+    }, 1000);
   }
 
   private async showStatistics(stats: any): Promise<void> {
@@ -121,12 +139,12 @@ export class RefreshManagerModal {
     statsGrid.style.textAlign = 'left';
     statsGrid.style.padding = '10px 0';
     const lines = [
-      `📊 Всего просканировано аудиофайлов: ${stats.total_files}`,
-      `✅ Успешно проиндексировано с тегами: ${stats.files_with_tags}`,
-      `⚠️ Обнаружено файлов без заголовков: ${stats.files_without_title}`,
-      `📌 Уникальных исполнителей в библиотеке: ${stats.unique_artists}`,
-      `💿 Уникальных музыкальных альбомов: ${stats.unique_albums}`,
-      `📈 Покрытие медиатеки метаданными: ${stats.tag_coverage_percent}%`,
+    `📊 Всего просканировано аудиофайлов: ${stats.total_files}`,
+    `✅ Успешно проиндексировано с тегами: ${stats.files_with_tags}`,
+    `⚠️ Обнаружено файлов без заголовков: ${stats.files_without_title}`,
+    `📌 Уникальных исполнителей в библиотеке: ${stats.unique_artists}`,
+    `💿 Уникальных музыкальных альбомов: ${stats.unique_albums}`,
+    `📈 Покрытие медиатеки метаданными: ${stats.tag_coverage_percent}%`,
     ];
     lines.forEach((line) => {
       const p = document.createElement('p');
@@ -148,8 +166,8 @@ export class RefreshManagerModal {
       closeBtn.addEventListener('click', () => {
         this.close();
         ToastService.getInstance().show(
-          'Медиатека успешно синхронизирована',
-          'success',
+        'Медиатека успешно синхронизирована',
+        'success',
         );
       });
       actionsContainer.appendChild(closeBtn);

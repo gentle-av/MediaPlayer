@@ -82,15 +82,31 @@ export class RefreshManagerModal {
         }
     }
     pollProgress(progressFill, statusLabel) {
-        let fakeProgress = 0;
         const intervalId = window.setInterval(async () => {
-            fakeProgress += 8;
-            if (fakeProgress > 90)
-                fakeProgress = 95;
-            progressFill.style.width = `${fakeProgress}%`;
-            statusLabel.textContent =
-                `Идет чтение тегов и генерация кэша...` + ` ${fakeProgress}%`;
             try {
+                const [scanStatus, embedStatus] = await Promise.all([
+                    this.musicApiClient.getScanStatus(),
+                    this.musicApiClient.getEmbeddingIndexStatus(),
+                ]);
+                if (scanStatus?.scanning) {
+                    const pct = Math.min(75, Math.round((scanStatus.progress || 0) * 0.75));
+                    progressFill.style.width = `${pct}%`;
+                    statusLabel.textContent =
+                        `Сканирование файлов: ${scanStatus.processed} / ${scanStatus.total}`;
+                    return;
+                }
+                if (embedStatus?.indexing) {
+                    const pct = 75 + Math.min(24, Math.round((embedStatus.progress || 0) * 0.24));
+                    progressFill.style.width = `${pct}%`;
+                    statusLabel.textContent =
+                        `Индексация для волны: ${embedStatus.processed} / ${embedStatus.total}`;
+                    return;
+                }
+                if (scanStatus && !scanStatus.finished) {
+                    progressFill.style.width = '10%';
+                    statusLabel.textContent = 'Запуск сканирования медиатеки...';
+                    return;
+                }
                 const stats = await this.musicApiClient.getDatabaseStats();
                 if (stats && stats.success) {
                     window.clearInterval(intervalId);
@@ -99,9 +115,9 @@ export class RefreshManagerModal {
                 }
             }
             catch (e) {
-                console.warn('Waiting for scan transaction lock release...');
+                console.warn('Waiting for scan and embedding indexing completion...');
             }
-        }, 1200);
+        }, 1000);
     }
     async showStatistics(stats) {
         const bodyContainer = document.getElementById('refreshManagerModalBody');
