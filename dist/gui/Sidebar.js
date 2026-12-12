@@ -1,12 +1,19 @@
 export class Sidebar {
     constructor(onTabChange) {
         this.onTabChange = onTabChange;
+        this.navElement = null;
+        this.indicatorElement = null;
     }
     render() {
         const sidebar = document.createElement('div');
         sidebar.className = 'sidebar';
         const nav = document.createElement('div');
         nav.className = 'sidebar-nav';
+        this.navElement = nav;
+        const indicator = document.createElement('div');
+        indicator.className = 'sidebar-active-indicator';
+        this.indicatorElement = indicator;
+        nav.appendChild(indicator);
         const navItems = [
             {
                 svg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -73,11 +80,8 @@ export class Sidebar {
             }
             btn.dataset.tab = item.tab;
             btn.addEventListener('click', () => {
+                this.setActiveTab(item.tab);
                 this.onTabChange(item.tab);
-                nav
-                    .querySelectorAll('.sidebar-btn')
-                    .forEach((b) => b.classList.remove('active'));
-                btn.classList.add('active');
             });
             const iconWrapper = document.createElement('span');
             iconWrapper.className = 'sidebar-icon-wrapper';
@@ -89,7 +93,39 @@ export class Sidebar {
             nav.appendChild(btn);
         });
         sidebar.appendChild(nav);
+        window.addEventListener('resize', () => this.syncIndicatorPosition(false));
+        requestAnimationFrame(() => this.syncIndicatorPosition(false));
         return sidebar;
+    }
+    setActiveTab(tab) {
+        if (!this.navElement)
+            return;
+        this.navElement.querySelectorAll('.sidebar-btn').forEach((b) => {
+            const btn = b;
+            btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        this.syncIndicatorPosition(true);
+    }
+    syncIndicatorPosition(animate) {
+        if (!this.navElement || !this.indicatorElement)
+            return;
+        const activeBtn = this.navElement.querySelector('.sidebar-btn.active');
+        if (!activeBtn)
+            return;
+        if (!animate) {
+            this.indicatorElement.style.transition = 'none';
+        }
+        const width = Math.round(activeBtn.offsetWidth);
+        const height = Math.round(activeBtn.offsetHeight);
+        const left = Math.round(activeBtn.offsetLeft);
+        const top = Math.round(activeBtn.offsetTop);
+        this.indicatorElement.style.width = `${width}px`;
+        this.indicatorElement.style.height = `${height}px`;
+        this.indicatorElement.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+        if (!animate) {
+            void this.indicatorElement.offsetHeight;
+            this.indicatorElement.style.transition = '';
+        }
     }
 }
 //# sourceMappingURL=Sidebar.js.map

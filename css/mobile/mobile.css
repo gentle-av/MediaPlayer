@@ -142,6 +142,7 @@
     height: 100%;
     width: 100%;
     justify-content: center;
+    position: relative;
   }
 
   .sidebar-btn {
@@ -161,8 +162,8 @@
   }
 
   .sidebar-btn.active {
-    background: var(--bg3);
-    border: 1px solid var(--yellow);
+    background: transparent;
+    border: none;
   }
 
   .sidebar-icon-wrapper {
@@ -480,6 +481,7 @@
     box-sizing: border-box;
   }
 }
+
 @media (max-width: 480px) {
   .sidebar-nav {
     gap: 16px;

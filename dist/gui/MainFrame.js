@@ -29,7 +29,7 @@ export class MainFrame {
         this.initFactory();
         this.header = new Header(this.musicStore, this.playlistStore, this.playbackManager);
         this.sidebar = new Sidebar((selectedTab) => {
-            this.switchTab(selectedTab);
+            void this.switchTab(selectedTab);
         });
     }
     async initialize() {
@@ -68,8 +68,12 @@ export class MainFrame {
                 this.bookStore.getCurrentPath() !== state.currentBookPath;
             const currentRenderedQuery = this.contentArea?.dataset?.lastQuery || '';
             if (isTabChanged || isPathChanged || isBookPathChanged) {
+                const previousTab = this.currentTab;
                 this.currentTab = state.currentTab;
-                await this.updateContent(state.currentTab);
+                if (isTabChanged) {
+                    this.sidebar.setActiveTab(state.currentTab);
+                }
+                await this.updateContent(state.currentTab, isTabChanged ? previousTab : undefined);
             }
             else if (currentRenderedQuery !== state.searchQuery) {
                 await this.updateContent(this.currentTab);
@@ -84,7 +88,7 @@ export class MainFrame {
                 }
             }
         });
-        this.updateContent(this.currentTab);
+        void this.updateContent(this.currentTab);
         this.bindPlayerControls();
         setTimeout(() => {
             this.header.togglePlaylistButtonVisibility(this.currentTab === 'audio');
@@ -104,6 +108,9 @@ export class MainFrame {
     }
     async switchTab(targetTab) {
         console.log('🔀 [MainFrame] switchTab:', targetTab);
+        if (this.currentTab === targetTab)
+            return;
+        const previousTab = this.currentTab;
         const searchInput = document.getElementById('globalSearchInput');
         if (searchInput) {
             searchInput.value = '';
@@ -124,18 +131,22 @@ export class MainFrame {
                 }
             }
         }
-        const tabConfigs = {
-            video: { icon: 'fa-film', text: 'Видео' },
-            audio: { icon: 'fa-music', text: 'Аудио' },
-            books: { icon: 'fa-book', text: 'Книги' },
-            settings: { icon: 'fa-cog', text: 'Настройки' },
-        };
-        const config = tabConfigs[targetTab];
         this.currentTab = targetTab;
-        await this.updateContent(targetTab);
+        this.sidebar.setActiveTab(targetTab);
+        await this.updateContent(targetTab, previousTab);
         UiStateStore.getInstance().setTab(targetTab);
     }
-    async updateContent(activeTab) {
+    playTabTransition(fromTab, toTab) {
+        if (!this.contentArea || !fromTab || !toTab || fromTab === toTab)
+            return;
+        const fromIndex = MainFrame.TAB_ORDER[fromTab] ?? 0;
+        const toIndex = MainFrame.TAB_ORDER[toTab] ?? 0;
+        const isForward = toIndex > fromIndex;
+        this.contentArea.classList.remove('tab-enter-forward', 'tab-enter-backward');
+        void this.contentArea.offsetWidth;
+        this.contentArea.classList.add(isForward ? 'tab-enter-forward' : 'tab-enter-backward');
+    }
+    async updateContent(activeTab, previousTab) {
         console.log('📦 [MainFrame] updateContent:', activeTab);
         if (!this.contentArea)
             return;
@@ -163,6 +174,7 @@ export class MainFrame {
                 if (component.onActivate) {
                     await component.onActivate();
                 }
+                this.playTabTransition(previousTab, activeTab);
             }
             catch (error) {
                 console.error(`❌ [MainFrame] Ошибка рендеринга вкладки "${activeTab}":`, error);
@@ -220,4 +232,10 @@ export class MainFrame {
         }, containerElement);
     }
 }
+MainFrame.TAB_ORDER = {
+    video: 0,
+    audio: 1,
+    books: 2,
+    settings: 3,
+};
 //# sourceMappingURL=MainFrame.js.map
